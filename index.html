@@ -207,6 +207,56 @@
     </section>
 
     <!-- ===== PLC: ciclo di scansione, ingressi/uscite e programma Ladder (js/pannelloPlc.js) ===== -->
+    <!-- Regolazione della velocità del nastro: il regolatore PID è in js/plc.js, il pannello in js/pannelloPid.js -->
+    <section class="card pid" id="pid">
+      <h2 data-i18n="pid.titolo">Regolazione della velocità del nastro (PID)</h2>
+      <div class="pid-griglia">
+        <figure class="pid-grafico">
+          <figcaption>
+            <span data-i18n="pid.grafico">Velocità del nastro negli ultimi 30 s (m/s)</span>
+            <span class="legenda-pid">
+              <span><i class="lp-sp"></i><span data-i18n="pid.sp">Voluta</span></span>
+              <span><i class="lp-pv"></i><span data-i18n="pid.pv">Misurata</span></span>
+            </span>
+          </figcaption>
+          <canvas id="grafico-pid" role="img" aria-label="Velocità voluta e misurata del nastro"></canvas>
+          <p class="nota-pid" data-i18n="pid.nota">Prova: premi START, poi "Prova un gradino". Togli il PID (anello aperto) e guarda cosa succede quando ci sono tanti pacchi sul nastro.</p>
+        </figure>
+        <div class="pid-comandi">
+          <label class="slider">
+            <span><b>Kp</b> <span data-i18n="pid.kp">proporzionale</span> <b id="val-kp"></b></span>
+            <input type="range" id="pid-kp" min="0" max="5" step="0.1">
+          </label>
+          <label class="slider">
+            <span><b>Ki</b> <span data-i18n="pid.ki">integrale</span> <b id="val-ki"></b></span>
+            <input type="range" id="pid-ki" min="0" max="12" step="0.1">
+          </label>
+          <label class="slider">
+            <span><b>Kd</b> <span data-i18n="pid.kd">derivativo</span> <b id="val-kd"></b></span>
+            <input type="range" id="pid-kd" min="0" max="0.2" step="0.01">
+          </label>
+          <label class="interruttore"><input type="checkbox" id="pid-chiuso" checked> <span data-i18n="pid.chiuso">Anello chiuso (PID attivo)</span></label>
+          <div class="pid-bottoni">
+            <button class="btn btn-reset" id="pid-gradino" data-i18n="pid.gradino">PROVA UN GRADINO</button>
+            <button class="btn btn-grigio" id="pid-default" data-i18n="pid.default">VALORI DI DEFAULT</button>
+          </div>
+          <dl class="pid-misure">
+            <dt data-i18n="pid.sp">Voluta</dt><dd id="pid-sp">—</dd>
+            <dt data-i18n="pid.pv">Misurata</dt><dd id="pid-pv">—</dd>
+            <dt data-i18n="pid.u">Comando inverter</dt><dd id="pid-u">—</dd>
+            <dt data-i18n="pid.massa">Pacchi sul nastro</dt><dd id="pid-massa">—</dd>
+          </dl>
+          <h3><span data-i18n="pid.ultimoGradino">Ultimo gradino</span>: <span id="pid-gradino-info">—</span></h3>
+          <dl class="pid-misure">
+            <dt data-i18n="pid.salita">Tempo di salita (10→90%)</dt><dd id="pid-salita">—</dd>
+            <dt data-i18n="pid.sovra">Sovraelongazione</dt><dd id="pid-sovra">—</dd>
+            <dt data-i18n="pid.assest">Tempo di assestamento (±2%)</dt><dd id="pid-assest">—</dd>
+            <dt data-i18n="pid.errore">Errore a regime</dt><dd id="pid-errore">—</dd>
+          </dl>
+        </div>
+      </div>
+    </section>
+
     <section class="card plc" id="plc">
       <h2 data-i18n="plc.titolo">PLC · ingressi, uscite e programma Ladder</h2>
       <div class="plc-ciclo">
@@ -250,6 +300,7 @@
         <article><h3 data-i18n="come.oee.t">6 · KPI e OEE</h3><div data-i18n-html="come.oee"></div></article>
         <article><h3 data-i18n="come.twin.t">7 · Un piccolo gemello digitale</h3><div data-i18n-html="come.twin"></div></article>
         <article class="come-largo"><h3 data-i18n="come.plc.t">8 · Il PLC: ciclo di scansione, I/O e Ladder</h3><div data-i18n-html="come.plc"></div></article>
+        <article class="come-largo"><h3 data-i18n="come.pid.t">10 · Il motore e il regolatore PID</h3><div data-i18n-html="come.pid"></div></article>
         <article class="come-largo"><h3 data-i18n="come.logistica.t">9 · Persone, carrello elevatore, camion e sicurezza</h3><div data-i18n-html="come.logistica"></div></article>
       </div>
     </section>
@@ -277,6 +328,7 @@
   <script src="js/persone.js"></script>      <!-- magazzinieri, carrello elevatore, area protetta -->
   <script src="js/grafici.js"></script>
   <script src="js/pannelloPlc.js"></script>  <!-- tabella I/O e Ladder sullo schermo -->
+  <script src="js/pannelloPid.js"></script>  <!-- regolatore di velocità: grafico e tarature -->
   <script src="js/interfaccia.js"></script>
 </body>
 </html>

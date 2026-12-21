@@ -62,7 +62,10 @@ const DESTINAZIONI = [
 const sim = {
   tempo: 0,             // secondi simulati
   velocita: 1,          // m/s, impostata dall'operatore sull'HMI (il PLC la legge come parametro)
-  velocitaMotore: 0,    // m/s, quella che il PLC comanda davvero al motore (uscita %QW40)
+  velocitaMotore: 0,    // m/s, velocità VERA del nastro (la calcola il modello del motore qui sotto)
+  comandoMotore: 0,     // 0..1, comando del PLC all'inverter (uscita %QW42)
+  abilitazioneMotore: false, // contattore del motore (uscita %Q0.0): se è aperto interviene il freno
+  massaSulNastro: 0,    // kg di pacchi sul nastro in questo momento
   encoder: 0,           // metri percorsi dal nastro, misurati dall'encoder (ingresso %ID10)
   telegrammi: [],       // messaggi dello scanner in attesa di essere letti dal PLC
   torretta: {},         // spie accese, comandate dalle uscite del PLC
@@ -121,12 +124,33 @@ function consegna(pacco, idBaia) {
   pacco.stato = "consegnato";
 }
 
+// ----- MOTORE DEL NASTRO -----
+// Un motoriduttore comandato da un inverter. Il PLC gli dà un comando da 0 a 100%, ma il nastro
+// NON raggiunge subito la velocità: ha inerzia, e i pacchi sopra lo frenano e lo appesantiscono.
+//   dv/dt = (V_MAX · comando − v − FRENO_CARICO · massa) / τ        (sistema "del primo ordine")
+//   τ (costante di tempo) = 0,8 s a nastro vuoto, cresce con la massa dei pacchi
+// Esempio: comando 40% a nastro vuoto → a regime v = 2,5 · 0,4 = 1 m/s, raggiunta al 63% dopo 0,8 s.
+// Con 200 kg di pacchi, a parità di comando il nastro va a 0,7 m/s: per questo serve un regolatore.
+const MOTORE = { vMax: 2.5, tau: 0.8, massaNastro: 600, frenoCarico: 0.0015, decelFreno: 2.5 };
+function aggiornaMotore(dt) {
+  sim.massaSulNastro = sim.pacchi.reduce((somma, p) => somma + (p.stato === "nastro" ? p.peso : 0), 0);
+  if (guasti.nastro) { sim.velocitaMotore = 0; return; } // nastro inceppato: bloccato
+  let v = sim.velocitaMotore;
+  if (sim.abilitazioneMotore) {
+    const tau = MOTORE.tau * (1 + sim.massaSulNastro / MOTORE.massaNastro);
+    v += (MOTORE.vMax * sim.comandoMotore - v - MOTORE.frenoCarico * sim.massaSulNastro) / tau * dt;
+  } else {
+    v -= MOTORE.decelFreno * dt; // motore disabilitato: freno di stazionamento
+  }
+  sim.velocitaMotore = Math.max(0, v);
+}
+
 // ----- Il cuore: avanza la simulazione di "dt" secondi -----
 function aggiornaSimulazione(dt) {
   sim.tempo += dt;
-  // Quanti pixel avanza il nastro: dipende dalla velocità comandata dal PLC.
-  // Se il nastro è inceppato il motore gira a vuoto: il nastro non avanza
-  const passo = guasti.nastro ? 0 : sim.velocitaMotore * PIXEL_PER_METRO * dt;
+  aggiornaMotore(dt);
+  // Quanti pixel avanza il nastro: dipende dalla sua velocità vera (modello del motore qui sopra)
+  const passo = sim.velocitaMotore * PIXEL_PER_METRO * dt;
   // L'encoder misura il movimento VERO del nastro (non quello comandato): serve al PLC
   sim.encoder += passo / PIXEL_PER_METRO;
   sim.spostamentoNastro = (sim.spostamentoNastro + passo) % 40;

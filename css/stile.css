@@ -104,6 +104,7 @@ h2 {
     "impianto impianto comandi"
     "impianto impianto stati"
     "kpi      kpi      allarmi"
+    "pid      pid      pid"
     "plc      plc      plc"
     "come     come     come";
   gap: 1rem;
@@ -320,6 +321,27 @@ h2 {
 .azioni-kpi details p, .azioni-kpi details li { line-height: 1.5; }
 
 /* ----- PLC: ciclo, tabella I/O, Ladder ----- */
+/* ----- Regolatore PID ----- */
+.pid { grid-area: pid; }
+.pid-griglia { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 1.2rem; }
+.pid-grafico { margin: 0; }
+.pid-grafico figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .3rem 1rem; font-size: .8rem; color: var(--testo-tenue); margin-bottom: .3rem; }
+.legenda-pid { display: flex; gap: 1rem; }
+.legenda-pid i { display: inline-block; width: 18px; height: 0; vertical-align: middle; margin-right: .35rem; }
+.lp-sp { border-top: 2px dashed var(--testo-tenue); }
+.lp-pv { border-top: 2px solid var(--accento); }
+#grafico-pid { width: 100%; height: 240px; display: block; touch-action: pan-y; }
+.nota-pid { font-size: .78rem; color: var(--testo-tenue); margin: .5rem 0 0; }
+.pid-comandi { display: flex; flex-direction: column; gap: .6rem; }
+.pid-comandi h3 { font-size: .8rem; margin: .3rem 0 0; color: var(--testo-tenue); font-weight: 600; }
+.interruttore { display: flex; align-items: center; gap: .5rem; font-size: .85rem; cursor: pointer; }
+.pid-bottoni { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.pid-bottoni .btn { font-size: .75rem; }
+.btn-grigio { background: #6e7681; }
+.pid-misure { display: grid; grid-template-columns: 1fr auto; gap: .2rem 1rem; margin: 0; font-size: .82rem; }
+.pid-misure dt { color: var(--testo-tenue); }
+.pid-misure dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+
 .plc { grid-area: plc; }
 .plc h3 { font-size: .8rem; margin: .2rem 0 .5rem; color: var(--testo-tenue); font-weight: 600; }
 .plc-ciclo { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.5rem; margin-bottom: 1rem; }
@@ -378,12 +400,14 @@ a.btn-piccolo { text-decoration: none; }
       "comandi  stati"
       "comandi  allarmi"
       "kpi      kpi"
+      "pid      pid"
       "plc      plc"
       "come     come";
   }
   .come-griglia { grid-template-columns: 1fr 1fr; }
   .come-largo { grid-column: auto; }
   .plc-griglia { grid-template-columns: 1fr; }
+  .pid-griglia { grid-template-columns: 1fr; }
 }
 
 /* ----- Telefono: una colonna ----- */
@@ -391,7 +415,7 @@ a.btn-piccolo { text-decoration: none; }
   .btn-vista { font-size: .65rem; padding: .2rem .45rem; }
   .griglia {
     grid-template-columns: 1fr;
-    grid-template-areas: "impianto" "comandi" "stati" "allarmi" "kpi" "plc" "come";
+    grid-template-areas: "impianto" "comandi" "stati" "allarmi" "kpi" "pid" "plc" "come";
     padding: .6rem;
   }
   .sottotitolo { display: none; }

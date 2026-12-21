@@ -45,6 +45,7 @@ document.getElementById("btn-lingua").addEventListener("click", () => {
   aggiornaRegistro(true);
   aggiornaPannelloGuasti(true);
   costruisciPannelloPLC();
+  aggiornaPannelloPid();
 });
 
 // ----- TEMA -----
@@ -297,6 +298,7 @@ function ciclo(adesso) {
   }
   aggiornaKPI(dt);          // 3. misuriamo come sta andando
   disegnaImpianto();        // 4. lo mostriamo
+  disegnaGraficoPid();      //    il grafico della velocità si muove fluido
 
   // Il testo dei pannelli non serve aggiornarlo 60 volte al secondo: 4 bastano
   timerPannello -= dt;
@@ -308,6 +310,7 @@ function ciclo(adesso) {
     aggiornaPannelloKPI();
     disegnaTuttiIGrafici();
     aggiornaPannelloPLC();
+    aggiornaPannelloPid();
     timerPannello = 0.25;
   }
 
@@ -323,4 +326,5 @@ sliderFlusso.dispatchEvent(new Event("input"));
 aggiornaPannelloStato(); // così i pulsanti sono giusti fin dal primo istante
 aggiornaPannelloGuasti();
 costruisciPannelloPLC();
+costruisciPannelloPid();
 requestAnimationFrame(ciclo);

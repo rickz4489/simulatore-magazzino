@@ -21,6 +21,7 @@ Funziona nel browser, senza installare niente.
 | **Impianto** | Nastro trasportatore, scanner di codici a barre, 6 fotocellule, 3 deviatori a spinta e 6 baie: Nord, Sud, Centro, Isole, Estero, Scarti. |
 | **Pacchi casuali** | Ogni pacco ha destinazione, peso e dimensioni. Se il codice è illeggibile, il pacco pesa più di 30 kg o è danneggiato, va negli Scarti. Quando il nastro è pieno, i pacchi aspettano in coda. |
 | **PLC simulato** | Tutta la logica gira in un PLC con ciclo di scansione di 10 ms. Il pannello mostra in tempo reale la tabella degli ingressi e delle uscite (indirizzi `%I`, `%Q`) e il programma **Ladder**, con la corrente in verde. |
+| **Motore e PID** | Il nastro ha inerzia e i pacchi lo frenano. Un regolatore PID nel PLC tiene la velocità misurata dall'encoder uguale a quella voluta. Il pannello mostra il grafico voluta/misurata, permette di cambiare Kp, Ki, Kd e misura la risposta al gradino (salita, sovraelongazione, assestamento, errore a regime). |
 | **Macchina a stati** | 6 stati: Fermo, Avvio, In marcia, Allarme, Emergenza, Manutenzione. Una tabella dice quali comandi sono permessi in ogni stato. |
 | **Baie piene** | Il sistema reagisce per gradi: all'80% rallenta il nastro, al 100% manda i pacchi agli scarti (trabocco), e si ferma in allarme solo se si riempie anche la baia scarti. |
 | **Guasti** | Fotocellula bloccata, nastro inceppato, scanner che non legge. Il sistema li **deduce dai sensori**, e l'operatore li ripara in Manutenzione. |
@@ -82,6 +83,7 @@ js/statoMacchina.js   macchina a stati, allarmi, gestione baie piene
 js/kpi.js             calcolo di KPI e OEE, export CSV
 js/disegno.js         scena 3D con Three.js (la "vista")
 js/fabbrica.js        il capannone attorno all'impianto (solo grafica)
+js/pannelloPid.js     pannello del regolatore PID: grafico e tarature
 js/persone.js         magazzinieri, carrello elevatore, camion, area protetta
 js/modelli.js         i personaggi 3D, incorporati nel file
 js/grafici.js         grafici disegnati da zero su canvas
@@ -147,6 +149,7 @@ A 3D web simulator of an automated parcel-sorting center. It covers:
 
 - conveyor, barcode scanner, photocells and pusher diverters, with 6 bays;
 - a simulated PLC (10 ms scan cycle, I/O table, encoder tracking, live Ladder diagram) running a state machine;
+- a dynamic belt-motor model with a PID speed controller and step-response analysis;
 - sensor-based fault diagnostics;
 - an operator HMI with a 3D view of the whole warehouse building;
 - animated workers, a forklift and trucks that carry parcels from the bays to the loading docks, plus a safety laser scanner that stops the plant when a person enters the protected area;
