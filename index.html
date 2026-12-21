@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="it" data-theme="scuro">
+<head>
+  <meta charset="UTF-8">
+  <!-- viewport: fa adattare la pagina allo schermo del telefono -->
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Simulatore Magazzino Automatico</title>
+  <meta name="description" content="Simulatore web di un centro di smistamento pacchi: sensori, attuatori, macchina a stati, guasti e KPI.">
+  <link rel="stylesheet" href="css/stile.css">
+</head>
+<body>
+
+  <!-- ===== BARRA IN ALTO ===== -->
+  <header class="barra">
+    <div class="titolo">
+      <span class="logo" aria-hidden="true">▣</span>
+      <div>
+        <h1 data-i18n="titolo">Simulatore Magazzino Automatico</h1>
+        <p class="sottotitolo" data-i18n="sottotitolo">Centro di smistamento pacchi · HMI operatore</p>
+      </div>
+    </div>
+    <div class="azioni-barra">
+      <!-- Spia dello stato della macchina: verde/giallo/rosso -->
+      <span class="spia stato-fermo" id="spia-stato" data-i18n="stato.fermo">Fermo</span>
+      <!-- Scorciatoia alla sezione "Come funziona" in fondo alla pagina -->
+      <a class="btn-piccolo" href="#come-funziona" title="Come funziona / How it works" aria-label="Come funziona / How it works">?</a>
+      <button class="btn-piccolo" id="btn-lingua" aria-label="Cambia lingua / Change language">EN</button>
+      <button class="btn-piccolo" id="btn-tema" aria-label="Cambia tema / Change theme">☀</button>
+    </div>
+  </header>
+
+  <main class="griglia">
+
+    <!-- ===== IMPIANTO (vista dall'alto) ===== -->
+    <section class="card impianto">
+      <h2 data-i18n="impianto.titolo">Impianto · vista 3D</h2>
+      <div class="contenitore-canvas">
+        <!-- Il canvas è il "foglio" su cui Three.js disegna la scena 3D (js/disegno.js) -->
+        <canvas id="canvas-impianto" tabindex="0" role="img" aria-label="Vista 3D del centro di smistamento"></canvas>
+        <!-- Cartello di stato e avviso guasto, sopra la vista 3D -->
+        <div id="cartello-stato" class="cartello-stato" hidden><strong></strong><span></span></div>
+        <div id="avviso-inceppato" class="avviso-3d" hidden></div>
+        <!-- Viste pronte della telecamera -->
+        <div class="comandi-vista">
+          <button class="btn-vista" data-vista="lato" data-i18n="vista.lato">Di lato</button>
+          <button class="btn-vista" data-vista="prospettiva" data-i18n="vista.prospettiva">3/4</button>
+          <button class="btn-vista" data-vista="alto" data-i18n="vista.alto">Dall'alto</button>
+        </div>
+      </div>
+      <p class="aiuto-vista" data-i18n="vista.aiuto">Trascina per ruotare · rotella o due dita per lo zoom · tasto destro (o Maiusc) per spostarti · doppio clic per tornare di lato</p>
+
+      <!-- Dati letti dai sensori, aggiornati da js/interfaccia.js -->
+      <div class="info-impianto">
+        <div>
+          <h3 data-i18n="info.ultimo">Ultimo pacco letto dallo scanner</h3>
+          <dl>
+            <dt>ID</dt><dd id="info-id">—</dd>
+            <dt data-i18n="info.destinazione">Destinazione</dt><dd id="info-dest">—</dd>
+            <dt data-i18n="info.peso">Peso</dt><dd id="info-peso">—</dd>
+            <dt data-i18n="info.dimensioni">Dimensioni</dt><dd id="info-dim">—</dd>
+            <dt data-i18n="info.esito">Esito</dt><dd id="info-esito">—</dd>
+          </dl>
+        </div>
+        <div>
+          <h3 data-i18n="info.contatori">Contatori</h3>
+          <dl>
+            <dt data-i18n="info.entrati">Entrati</dt><dd id="cnt-entrati">0</dd>
+            <dt data-i18n="info.smistati">Smistati</dt><dd id="cnt-smistati">0</dd>
+            <dt data-i18n="info.scarti">Scarti</dt><dd id="cnt-scarti">0</dd>
+            <dt data-i18n="info.coda">In coda all'ingresso</dt><dd id="cnt-coda">0</dd>
+          </dl>
+        </div>
+        <div>
+          <h3 data-i18n="info.legenda">Legenda</h3>
+          <ul class="legenda">
+            <li><i class="punto" style="background:var(--ok)"></i><span data-i18n="legenda.libera">Fotocellula libera</span></li>
+            <li><i class="punto" style="background:var(--attenzione)"></i><span data-i18n="legenda.occupata">Fotocellula: pacco rilevato</span></li>
+            <li><i class="punto" style="background:var(--accento)"></i><span data-i18n="legenda.deviatore">Deviatore in azione</span></li>
+            <li><i class="quadratino"></i><span data-i18n="legenda.etichetta">Etichetta = baia assegnata</span></li>
+            <li><i class="torretta"></i><span data-i18n="legenda.torretta">Torretta: verde marcia · giallo avvio · rosso allarme · blu manutenzione</span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== COMANDI OPERATORE ===== -->
+    <section class="card comandi">
+      <h2 data-i18n="comandi.titolo">Comandi</h2>
+      <!-- data-comando = il comando inviato alla macchina a stati (js/statoMacchina.js).
+           Un pulsante è attivo solo se quel comando è permesso nello stato attuale. -->
+      <div class="pulsanti">
+        <button class="btn btn-start" data-comando="START">START</button>
+        <button class="btn btn-stop" data-comando="STOP">STOP</button>
+        <button class="btn btn-reset" data-comando="RESET">RESET</button>
+        <button class="btn btn-manut" data-comando="MANUTENZIONE" data-i18n="comandi.manutenzione">MANUTENZIONE</button>
+        <button class="btn btn-svuota" data-comando="SVUOTA" data-i18n="comandi.svuota">SVUOTA BAIE</button>
+      </div>
+      <!-- Il "fungo" di emergenza: grande, rosso, impossibile da non vedere -->
+      <button class="btn-emergenza" id="btn-emergenza" data-comando="EMERGENZA">
+        <span data-i18n="comandi.emergenza">EMERGENZA</span>
+      </button>
+
+      <label class="slider">
+        <span><span data-i18n="comandi.velocita">Velocità nastro</span> <b id="val-velocita">1.0</b> m/s</span>
+        <input type="range" id="slider-velocita" min="0.2" max="2" step="0.1" value="1">
+      </label>
+      <label class="slider">
+        <span><span data-i18n="comandi.flusso">Flusso in ingresso</span> <b id="val-flusso">20</b> <span data-i18n="unita.pacchiMin">pacchi/min</span></span>
+        <input type="range" id="slider-flusso" min="5" max="60" step="1" value="20">
+      </label>
+
+      <label class="slider">
+        <span data-i18n="comandi.scenario">Scenario</span>
+        <select id="scenario">
+          <option value="normale" data-i18n="scenario.normale">Giornata normale</option>
+          <option value="blackfriday" data-i18n="scenario.blackfriday">Picco Black Friday</option>
+          <option value="guasto" data-i18n="scenario.guasto">Guasto critico</option>
+        </select>
+      </label>
+    </section>
+
+    <!-- ===== MACCHINA A STATI ===== -->
+    <section class="card stati">
+      <h2 data-i18n="stati.titolo">Macchina a stati</h2>
+      <ol class="lista-stati" id="lista-stati">
+        <li class="attivo" data-stato="fermo" data-i18n="stato.fermo">Fermo</li>
+        <li data-stato="avvio" data-i18n="stato.avvio">Avvio</li>
+        <li data-stato="marcia" data-i18n="stato.marcia">In marcia</li>
+        <li data-stato="allarme" data-i18n="stato.allarme">Allarme</li>
+        <li data-stato="emergenza" data-i18n="stato.emergenza">Emergenza</li>
+        <li data-stato="manutenzione" data-i18n="stato.manutenzione">Manutenzione</li>
+      </ol>
+      <!-- Le transizioni possibili dallo stato attuale, scritte da js/interfaccia.js -->
+      <p class="transizioni"><span data-i18n="stati.daqui">Da qui:</span> <span id="transizioni-possibili"></span></p>
+    </section>
+
+    <!-- ===== REGISTRO ALLARMI ===== -->
+    <section class="card allarmi">
+      <!-- Guasti rilevati dalla diagnostica, scritti da js/interfaccia.js -->
+      <h2 data-i18n="guasti.titolo">Guasti rilevati</h2>
+      <ul class="lista-guasti" id="lista-guasti"></ul>
+      <h2 class="spazio-sopra" data-i18n="allarmi.titolo">Registro allarmi</h2>
+      <ul class="registro" id="registro-allarmi">
+        <li class="vuoto" data-i18n="allarmi.vuoto">Nessun allarme</li>
+      </ul>
+    </section>
+
+    <!-- ===== KPI ===== -->
+    <section class="card kpi">
+      <h2 data-i18n="kpi.titolo">Indicatori di prestazione (KPI)</h2>
+      <!-- I valori sono scritti da js/interfaccia.js, calcolati da js/kpi.js -->
+      <div class="tessere">
+        <div class="tessera"><span data-i18n="kpi.throughput">Throughput</span><b id="kpi-throughput">—</b><small data-i18n="unita.pacchiOra">pacchi/ora</small></div>
+        <div class="tessera"><span data-i18n="kpi.errori">Errori smistamento</span><b id="kpi-errori">—</b><small>%</small></div>
+        <div class="tessera"><span data-i18n="kpi.scarti">Scarti</span><b id="kpi-scarti">—</b><small>%</small></div>
+        <div class="tessera"><span data-i18n="kpi.fermo">Tempo di fermo</span><b id="kpi-fermo">—</b><small data-i18n="kpi.fermoNota">min (non programmato)</small></div>
+        <div class="tessera tessera-oee"><span>OEE</span><b id="kpi-oee">—</b><small id="kpi-giudizio"></small></div>
+      </div>
+      <!-- Le tre parti dell'OEE -->
+      <p class="apq">
+        <span data-i18n="kpi.disponibilita">Disponibilità</span> <b id="kpi-a">—</b> ×
+        <span data-i18n="kpi.prestazione">Prestazione</span> <b id="kpi-p">—</b> ×
+        <span data-i18n="kpi.qualita">Qualità</span> <b id="kpi-q">—</b>
+      </p>
+
+      <!-- Grafici disegnati da js/grafici.js -->
+      <div class="grafici">
+        <figure>
+          <figcaption data-i18n="grafico.throughput">Throughput nel tempo (pacchi/ora)</figcaption>
+          <canvas id="grafico-throughput" role="img" aria-label="Grafico del throughput nel tempo"></canvas>
+        </figure>
+        <figure>
+          <figcaption data-i18n="grafico.oee">OEE nel tempo (%)</figcaption>
+          <canvas id="grafico-oee" role="img" aria-label="Grafico dell'OEE nel tempo"></canvas>
+        </figure>
+      </div>
+
+      <div class="azioni-kpi">
+        <button class="btn btn-reset" id="btn-csv" data-i18n="kpi.esporta">Esporta report CSV</button>
+        <details>
+          <summary data-i18n="oee.domanda">Cos'è l'OEE?</summary>
+          <p data-i18n="oee.spiegazione1">L'OEE (Overall Equipment Effectiveness) dice, con un solo numero, quanto bene lavora un impianto rispetto al massimo possibile. È il prodotto di tre percentuali:</p>
+          <ul>
+            <li data-i18n-html="oee.a"><b>Disponibilità</b>: per quanto del tempo pianificato il nastro ha davvero lavorato (i fermi per allarmi, emergenze e manutenzione la abbassano; lo STOP volontario no).</li>
+            <li data-i18n-html="oee.p"><b>Prestazione</b>: quanti pacchi ha lavorato rispetto a quelli richiesti dal flusso mentre era in marcia (il nastro rallentato la abbassa).</li>
+            <li data-i18n-html="oee.q"><b>Qualità</b>: quanti pacchi sono finiti nella baia giusta, rispetto a tutti quelli usciti (scarti ed errori la abbassano).</li>
+          </ul>
+          <p data-i18n="oee.spiegazione2">Esempio: 90% × 95% × 90% = 77%. Un OEE dell'85% è considerato "classe mondiale". Questa è una versione semplificata.</p>
+        </details>
+      </div>
+    </section>
+
+    <!-- ===== COME FUNZIONA (spiegazione per chi visita il sito) ===== -->
+    <section class="card come" id="come-funziona">
+      <h2 data-i18n="come.titolo">Come funziona</h2>
+      <p class="come-intro" data-i18n="come.intro">Questo sito simula un vero centro di smistamento pacchi, come quelli dei corrieri. Ecco i concetti di automazione che mette in pratica.</p>
+      <div class="come-griglia">
+        <article><h3 data-i18n="come.viaggio.t">1 · Il viaggio di un pacco</h3><div data-i18n-html="come.viaggio"></div></article>
+        <article><h3 data-i18n="come.sensori.t">2 · Sensori: gli occhi</h3><div data-i18n-html="come.sensori"></div></article>
+        <article><h3 data-i18n="come.attuatori.t">3 · Attuatori: le mani</h3><div data-i18n-html="come.attuatori"></div></article>
+        <article><h3 data-i18n="come.stati.t">4 · Macchina a stati: il cervello</h3><div data-i18n-html="come.stati"></div></article>
+        <article><h3 data-i18n="come.guasti.t">5 · Diagnostica dei guasti</h3><div data-i18n-html="come.guasti"></div></article>
+        <article><h3 data-i18n="come.oee.t">6 · KPI e OEE</h3><div data-i18n-html="come.oee"></div></article>
+        <article class="come-largo"><h3 data-i18n="come.twin.t">7 · Un piccolo gemello digitale</h3><div data-i18n-html="come.twin"></div></article>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="piede">
+    <span data-i18n="piede">Progetto di Riccardo Sentino</span>
+  </footer>
+
+  <!-- Script "classici" (non moduli): così la pagina funziona anche aperta con doppio clic -->
+  <!-- L'ordine conta: ogni file usa cose definite in quelli prima -->
+  <script src="js/traduzioni.js"></script>
+  <script src="js/simulazione.js"></script>
+  <script src="js/guasti.js"></script>
+  <script src="js/statoMacchina.js"></script>
+  <script src="js/kpi.js"></script>
+  <script src="lib/three.min.js"></script>  <!-- libreria 3D (licenza MIT) -->
+  <script src="js/texture.js"></script>     <!-- foto dei materiali (CC0) -->
+  <script src="js/disegno.js"></script>
+  <script src="js/grafici.js"></script>
+  <script src="js/interfaccia.js"></script>
+</body>
+</html>

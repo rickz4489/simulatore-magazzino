@@ -1,0 +1,362 @@
+/* =========================================================
+   STILE DEL SIMULATORE
+   I colori sono "variabili CSS" (--nome): cambiando il tema
+   cambiano solo questi valori, il resto del file resta uguale.
+   ========================================================= */
+
+/* ----- Tema scuro (sala controllo) ----- */
+:root,
+[data-theme="scuro"] {
+  --sfondo: #0d1117;
+  --card: #161b22;
+  --bordo: #2a313c;
+  --testo: #e6edf3;
+  --testo-tenue: #8b949e;
+  --accento: #4aa3ff;
+  --ok: #2ecc71;        /* verde = tutto ok */
+  --attenzione: #f1c40f; /* giallo = attenzione */
+  --allarme: #e74c3c;    /* rosso = allarme */
+  --canvas: #0a0e14;
+  color-scheme: dark; /* barre di scorrimento e menu del browser in versione scura */
+}
+
+/* ----- Tema chiaro ----- */
+[data-theme="chiaro"] {
+  --sfondo: #eef1f5;
+  --card: #ffffff;
+  --bordo: #d0d7de;
+  --testo: #1f2328;
+  --testo-tenue: #59636e;
+  --accento: #0969da;
+  --ok: #1a7f37;
+  --attenzione: #b58900;
+  --allarme: #cf222e;
+  --canvas: #f6f8fa;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  background: var(--sfondo);
+  color: var(--testo);
+  transition: background .3s, color .3s;
+}
+
+h1 { font-size: 1.2rem; margin: 0; }
+h2 {
+  font-size: .8rem;
+  margin: 0 0 .8rem;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: var(--testo-tenue);
+}
+
+/* ----- Barra in alto ----- */
+.barra {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: .8rem 1.2rem;
+  background: var(--card);
+  border-bottom: 1px solid var(--bordo);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+.titolo { display: flex; align-items: center; gap: .7rem; }
+.logo { font-size: 1.8rem; color: var(--accento); }
+.sottotitolo { margin: 0; font-size: .8rem; color: var(--testo-tenue); }
+.azioni-barra { display: flex; align-items: center; gap: .5rem; }
+
+.btn-piccolo {
+  background: transparent;
+  color: var(--testo);
+  border: 1px solid var(--bordo);
+  border-radius: 6px;
+  padding: .35rem .6rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.btn-piccolo:hover { border-color: var(--accento); }
+
+/* Spia di stato: il colore dice subito come sta la macchina */
+.spia {
+  padding: .3rem .7rem;
+  border-radius: 999px;
+  font-size: .8rem;
+  font-weight: 700;
+  border: 1px solid currentColor;
+}
+.stato-fermo { color: var(--testo-tenue); }
+.stato-ok { color: var(--ok); }
+.stato-attenzione { color: var(--attenzione); }
+.stato-allarme { color: var(--allarme); }
+
+/* ----- Griglia principale (computer) ----- */
+.griglia {
+  display: grid;
+  grid-template-columns: 1fr 1fr 320px;
+  grid-template-areas:
+    "impianto impianto comandi"
+    "impianto impianto stati"
+    "kpi      kpi      allarmi"
+    "come     come     come";
+  gap: 1rem;
+  padding: 1rem;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+.impianto { grid-area: impianto; }
+.comandi  { grid-area: comandi; }
+.stati    { grid-area: stati; }
+.allarmi  { grid-area: allarmi; }
+.kpi      { grid-area: kpi; }
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--bordo);
+  border-radius: 10px;
+  padding: 1rem;
+  min-width: 0; /* evita che il contenuto allarghi la colonna */
+}
+
+/* ----- Area dell'impianto ----- */
+.contenitore-canvas {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: var(--canvas);
+  border-radius: 6px;
+  overflow: hidden;
+}
+/* touch-action: none = le dita ruotano la vista 3D invece di scorrere la pagina */
+#canvas-impianto { width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+#canvas-impianto:active { cursor: grabbing; }
+#canvas-impianto:focus-visible { outline: 2px solid var(--accento); outline-offset: -2px; }
+
+/* Elementi sopra la vista 3D ("hidden" deve vincere sul display: grid qui sotto) */
+.cartello-stato[hidden], .avviso-3d[hidden] { display: none; }
+.cartello-stato {
+  position: absolute; right: 3%; bottom: 6%;
+  display: grid; gap: .3rem; text-align: center;
+  padding: .7rem 1.2rem; max-width: min(46%, 22rem);
+  background: color-mix(in srgb, var(--card) 92%, transparent);
+  border: 3px solid var(--colore-cartello); border-radius: 8px;
+  pointer-events: none;
+}
+.cartello-stato strong { color: var(--colore-cartello); font-size: clamp(1rem, 2.6vw, 1.6rem); letter-spacing: .04em; }
+.cartello-stato span { font-size: clamp(.7rem, 1.4vw, .9rem); }
+.avviso-3d {
+  position: absolute; left: 2%; top: 4%;
+  padding: .35rem .7rem; border-radius: 6px;
+  background: var(--allarme); color: #fff; font-weight: 700;
+  font-size: clamp(.7rem, 1.6vw, 1rem); pointer-events: none;
+}
+.contenitore-canvas.emergenza::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  box-shadow: inset 0 0 0 6px var(--allarme), inset 0 0 90px color-mix(in srgb, var(--allarme) 45%, transparent);
+}
+.comandi-vista { position: absolute; left: 2%; bottom: 4%; display: flex; gap: .3rem; }
+.btn-vista {
+  font: inherit; font-size: .75rem; padding: .3rem .6rem; cursor: pointer;
+  color: var(--testo); background: color-mix(in srgb, var(--card) 85%, transparent);
+  border: 1px solid var(--bordo); border-radius: 6px;
+}
+.btn-vista:hover { border-color: var(--accento); }
+.aiuto-vista { margin: .4rem 0 0; font-size: .75rem; color: var(--testo-tenue); }
+
+/* Pannello sotto il canvas: ultimo pacco, contatori, legenda */
+.info-impianto {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+  margin-top: 1rem;
+  font-size: .85rem;
+}
+.info-impianto h3 { font-size: .75rem; margin: 0 0 .5rem; color: var(--testo-tenue); font-weight: 600; }
+.info-impianto dl { display: grid; grid-template-columns: auto 1fr; gap: .25rem .8rem; margin: 0; }
+.info-impianto dt { color: var(--testo-tenue); }
+.info-impianto dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.esito-ok { color: var(--ok); }
+.esito-ko { color: var(--allarme); }
+.legenda { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; }
+.legenda li { display: flex; align-items: center; gap: .5rem; }
+.punto { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.quadratino { width: 10px; height: 10px; flex: none; background: linear-gradient(90deg, #4aa3ff 50%, #f39c12 50%); }
+.torretta { width: 6px; height: 16px; flex: none; margin: 0 2px; border-radius: 2px; background: linear-gradient(#ff3b30 25%, #ffc400 25% 50%, #2ecc40 50% 75%, #1f6feb 75%); }
+
+/* ----- Comandi ----- */
+/* Griglia a 6 colonne: START/STOP/RESET occupano 2 colonne, MANUTENZIONE/SVUOTA 3 */
+.pulsanti { display: grid; grid-template-columns: repeat(6, 1fr); gap: .5rem; }
+.pulsanti .btn { grid-column: span 2; }
+.pulsanti .btn-manut, .pulsanti .btn-svuota { grid-column: span 3; font-size: .75rem; }
+.btn {
+  padding: .7rem 0;
+  border: none;
+  border-radius: 6px;
+  font-weight: 700;
+  color: #fff;
+  cursor: pointer;
+}
+.btn:disabled, .btn-emergenza:disabled, select:disabled { opacity: .45; cursor: not-allowed; }
+.btn-start { background: var(--ok); }
+.btn-stop  { background: #6e7681; }
+.btn-reset { background: var(--accento); }
+.btn-manut, .btn-svuota { background: #8a6d1f; }
+
+/* Emergenza attiva: il fungo resta "incastrato" giù, come quelli veri */
+.btn-emergenza.premuto { transform: translateY(3px); box-shadow: 0 1px 0 #7f1010; filter: brightness(.8); }
+
+/* La spia lampeggia in emergenza */
+.lampeggia { animation: lampeggio 1s steps(2) infinite; }
+@keyframes lampeggio { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .lampeggia { animation: none; } }
+
+.btn-emergenza {
+  display: block;
+  width: 110px;
+  height: 110px;
+  margin: 1rem auto;
+  border-radius: 50%;
+  border: 6px solid var(--attenzione); /* anello giallo come i veri pulsanti di emergenza */
+  background: radial-gradient(circle at 35% 35%, #ff6b5b, #b71c1c);
+  color: #fff;
+  font-weight: 800;
+  font-size: .75rem;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #7f1010;
+}
+.btn-emergenza:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 #7f1010; }
+
+.slider { display: block; margin-top: .9rem; font-size: .85rem; }
+.slider > span { display: block; margin-bottom: .3rem; }
+.slider input[type="range"] { width: 100%; accent-color: var(--accento); }
+.slider select {
+  width: 100%;
+  padding: .4rem;
+  background: var(--sfondo);
+  color: var(--testo);
+  border: 1px solid var(--bordo);
+  border-radius: 6px;
+}
+
+/* ----- Macchina a stati ----- */
+.lista-stati { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; }
+.lista-stati li {
+  padding: .5rem;
+  text-align: center;
+  font-size: .85rem;
+  border: 1px solid var(--bordo);
+  border-radius: 6px;
+  color: var(--testo-tenue);
+}
+.lista-stati li.attivo { color: var(--testo); border-color: var(--accento); background: color-mix(in srgb, var(--accento) 18%, transparent); font-weight: 700; }
+
+/* ----- Registro allarmi ----- */
+.registro { list-style: none; padding: 0; margin: 0; max-height: 180px; overflow-y: auto; font-family: Consolas, monospace; font-size: .8rem; }
+.registro li { padding: .3rem 0; border-bottom: 1px dashed var(--bordo); }
+.registro .vuoto { color: var(--testo-tenue); border: none; }
+.registro time { color: var(--testo-tenue); margin-right: .5rem; }
+
+/* Guasti rilevati */
+.spazio-sopra { margin-top: 1.2rem; }
+.lista-guasti { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; font-size: .85rem; }
+.lista-guasti li { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.lista-guasti .guasto { color: var(--allarme); font-weight: 600; }
+.lista-guasti .nessuno, .lista-guasti .nota { color: var(--testo-tenue); font-size: .8rem; }
+.btn-ripara {
+  background: var(--ok); color: #fff; border: none; border-radius: 6px;
+  padding: .3rem .7rem; font-weight: 700; cursor: pointer;
+}
+.btn-ripara:disabled { opacity: .45; cursor: not-allowed; }
+.registro .liv-allarme { color: var(--allarme); }
+.registro .liv-attenzione { color: var(--attenzione); }
+.registro .liv-ok { color: var(--ok); }
+
+/* Colori della macchina a stati: lo stato attivo prende il colore del suo livello */
+.lista-stati li.attivo.liv-ok { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 18%, transparent); }
+.lista-stati li.attivo.liv-attenzione { border-color: var(--attenzione); background: color-mix(in srgb, var(--attenzione) 18%, transparent); }
+.lista-stati li.attivo.liv-allarme { border-color: var(--allarme); background: color-mix(in srgb, var(--allarme) 18%, transparent); }
+.transizioni { margin: .8rem 0 0; font-size: .8rem; color: var(--testo-tenue); line-height: 1.6; }
+.transizioni b { color: var(--testo); }
+
+/* ----- KPI ----- */
+.tessere { display: grid; grid-template-columns: repeat(5, 1fr); gap: .6rem; }
+.tessera {
+  display: flex;
+  flex-direction: column;
+  gap: .2rem;
+  padding: .7rem;
+  border: 1px solid var(--bordo);
+  border-radius: 8px;
+  font-size: .75rem;
+  color: var(--testo-tenue);
+}
+.tessera b { font-size: 1.5rem; color: var(--testo); font-variant-numeric: tabular-nums; }
+.tessera-oee { border-color: var(--accento); }
+.tessera small.liv-ok { color: var(--ok); font-weight: 700; }
+.tessera small.liv-attenzione { color: var(--attenzione); font-weight: 700; }
+.tessera small.liv-allarme { color: var(--allarme); font-weight: 700; }
+
+/* Le tre parti dell'OEE */
+.apq { margin: .8rem 0 0; font-size: .85rem; color: var(--testo-tenue); }
+.apq b { color: var(--testo); font-variant-numeric: tabular-nums; }
+
+/* Grafici: due affiancati, uno sotto l'altro su telefono */
+.grafici { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1rem; }
+.grafici figure { margin: 0; }
+.grafici figcaption { font-size: .8rem; color: var(--testo-tenue); margin-bottom: .3rem; }
+.grafici canvas { width: 100%; height: 180px; display: block; touch-action: pan-y; }
+
+.azioni-kpi { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 1rem; margin-top: 1rem; }
+.azioni-kpi .btn { padding: .6rem 1rem; }
+.azioni-kpi details { flex: 1; min-width: 240px; font-size: .85rem; }
+.azioni-kpi summary { cursor: pointer; color: var(--accento); font-weight: 600; padding: .4rem 0; }
+.azioni-kpi details p, .azioni-kpi details li { line-height: 1.5; }
+
+/* ----- Come funziona ----- */
+.come { grid-area: come; scroll-margin-top: 5rem; /* il link "?" non finisce sotto la barra in alto */ }
+.come-intro { margin: 0 0 1rem; color: var(--testo-tenue); font-size: .9rem; }
+.come-griglia { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+.come-griglia article { border: 1px solid var(--bordo); border-radius: 8px; padding: .8rem 1rem; font-size: .85rem; line-height: 1.5; }
+.come-griglia h3 { margin: 0 0 .4rem; font-size: .95rem; color: var(--accento); }
+.come-griglia p { margin: 0 0 .5rem; }
+.come-griglia ol, .come-griglia ul { margin: 0; padding-left: 1.2rem; }
+.come-griglia ul + p { margin-top: .5rem; }
+.come-largo { grid-column: 1 / -1; }
+a.btn-piccolo { text-decoration: none; }
+
+.piede { text-align: center; padding: 1rem; font-size: .75rem; color: var(--testo-tenue); }
+
+/* ----- Tablet: due colonne ----- */
+@media (max-width: 1000px) {
+  .griglia {
+    grid-template-columns: 1fr 1fr;
+    grid-template-areas:
+      "impianto impianto"
+      "comandi  stati"
+      "comandi  allarmi"
+      "kpi      kpi"
+      "come     come";
+  }
+  .come-griglia { grid-template-columns: 1fr 1fr; }
+}
+
+/* ----- Telefono: una colonna ----- */
+@media (max-width: 640px) {
+  .btn-vista { font-size: .65rem; padding: .2rem .45rem; }
+  .griglia {
+    grid-template-columns: 1fr;
+    grid-template-areas: "impianto" "comandi" "stati" "allarmi" "kpi" "come";
+    padding: .6rem;
+  }
+  .sottotitolo { display: none; }
+  .info-impianto { grid-template-columns: 1fr 1fr; }
+  h1 { font-size: 1rem; }
+  .tessere { grid-template-columns: repeat(2, 1fr); }
+  .grafici { grid-template-columns: 1fr; }
+  .come-griglia { grid-template-columns: 1fr; }
+}

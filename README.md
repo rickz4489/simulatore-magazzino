@@ -1,0 +1,143 @@
+# Simulatore Magazzino Automatico
+
+Simulatore web in 3D di un centro di smistamento pacchi, come quelli dei corrieri. Comprende:
+
+- sensori, attuatori e macchina a stati;
+- guasti con diagnostica;
+- KPI e OEE.
+
+Funziona nel browser, senza installare niente.
+
+**▶ Prova la demo:** https://riccardosentino564-boop.github.io/simulatore-magazzino/
+
+![Impianto in marcia, tema scuro](immagini/panoramica-tema-scuro.png)
+
+---
+
+## Cosa fa
+
+| | |
+|---|---|
+| **Impianto** | Nastro trasportatore, scanner di codici a barre, 6 fotocellule, 3 deviatori a spinta e 6 baie: Nord, Sud, Centro, Isole, Estero, Scarti. |
+| **Pacchi casuali** | Ogni pacco ha destinazione, peso e dimensioni. Se il codice è illeggibile, il pacco pesa più di 30 kg o è danneggiato, va negli Scarti. Quando il nastro è pieno, i pacchi aspettano in coda. |
+| **Macchina a stati** | 6 stati: Fermo, Avvio, In marcia, Allarme, Emergenza, Manutenzione. Una tabella dice quali comandi sono permessi in ogni stato. |
+| **Baie piene** | Il sistema reagisce per gradi: all'80% rallenta il nastro, al 100% manda i pacchi agli scarti (trabocco), e si ferma in allarme solo se si riempie anche la baia scarti. |
+| **Guasti** | Fotocellula bloccata, nastro inceppato, scanner che non legge. Il sistema li **deduce dai sensori**, e l'operatore li ripara in Manutenzione. |
+| **Pannello operatore (HMI)** | Pulsanti START, STOP, RESET ed EMERGENZA; regolazione di velocità e flusso; 3 scenari; registro allarmi. |
+| **KPI** | Throughput, % errori, % scarti, tempo di fermo e OEE (Disponibilità × Prestazione × Qualità). Due grafici nel tempo ed export del report in CSV per Excel. |
+| **Vista 3D** | Telecamera libera (ruota, zoom, sposta) e 3 viste pronte. Texture reali, e una torretta luminosa con i colori della norma IEC 60204-1. |
+| **Accessibile ovunque** | Tema scuro "sala controllo" e tema chiaro; italiano e inglese; funziona su computer e telefono. |
+
+Dentro il sito c'è anche la sezione **"Come funziona"**, che spiega i concetti a chi non è del settore.
+
+<p>
+  <img src="immagini/emergenza.png" alt="Emergenza: bordo rosso, cartello e pulsante RESET" width="49%">
+  <img src="immagini/tema-chiaro.png" alt="Tema chiaro" width="49%">
+</p>
+
+![KPI, grafici e sezione Come funziona](immagini/kpi-e-come-funziona.png)
+
+<img src="immagini/telefono.png" alt="Versione per telefono" width="260">
+
+---
+
+## Concetti di automazione dimostrati
+
+- **Sensori e attuatori.** I sensori sono le fotocellule, lo scanner e l'encoder; gli attuatori sono il motore e i deviatori. In mezzo c'è il controllo, che legge i sensori e comanda gli attuatori.
+- **Tracking.** Lo scanner assegna il pacco a una baia, e il pacco viene seguito lungo il nastro finché arriva davanti al deviatore giusto.
+- **Macchina a stati come in un PLC.** L'emergenza è raggiungibile da ogni stato. Dopo un'emergenza la macchina non riparte mai da sola: servono RESET e poi START.
+- **Fail-safe.** Un pacco che nessuno devia finisce negli Scarti, mai in una baia sbagliata.
+- **Isteresi.** L'avviso "baia quasi piena" si accende all'80% ma si spegne solo sotto il 70%, così non si accende e si spegne di continuo.
+- **Diagnostica per plausibilità.** Il sistema confronta segnali che dovrebbero essere coerenti:
+  - motore acceso ma encoder fermo → nastro inceppato;
+  - fotocellula occupata per 2 m di nastro, quando il pacco più lungo è 0,9 m → sensore bloccato.
+- **Lockout.** Si ripara solo in Manutenzione, con l'impianto fermo in sicurezza.
+- **OEE.** Scomposto nelle sue tre parti, dice *dove* intervenire. Con il Black Friday cala la Qualità, perché i pacchi in trabocco finiscono negli scarti; con guasti frequenti cala la Disponibilità.
+- **Gemello digitale.** La logica è separata dalla grafica, come un PLC è separato dal suo pannello operatore.
+
+## Come si usa
+
+1. Apri il sito (oppure fai doppio clic su `index.html`) e premi **START**.
+2. Trascina sulla vista 3D per girare attorno all'impianto. La rotella fa lo zoom; il tasto destro (o Maiusc) sposta la vista.
+3. Cambia **velocità**, **flusso** e **scenario**, e guarda come cambiano i KPI.
+4. Prova **EMERGENZA** e poi **RESET**. Quando compare un guasto: **MANUTENZIONE** → **Ripara** → **RESET**.
+5. Premi **Esporta report CSV** per scaricare i dati.
+
+## Struttura del codice
+
+```
+index.html            la pagina
+css/stile.css         grafica, temi chiaro/scuro, versione telefono
+js/traduzioni.js      testi in italiano e inglese
+js/simulazione.js     nastro, pacchi, scanner, fotocellule, deviatori, baie (il "modello")
+js/guasti.js          guasti casuali e diagnostica
+js/statoMacchina.js   macchina a stati, allarmi, gestione baie piene
+js/kpi.js             calcolo di KPI e OEE, export CSV
+js/disegno.js         scena 3D con Three.js (la "vista")
+js/grafici.js         grafici disegnati da zero su canvas
+js/interfaccia.js     pulsanti, pannelli e ciclo principale
+js/texture.js         foto dei materiali, incorporate nel file
+lib/                  Three.js e i crediti delle texture
+immagini/             screenshot di questo README
+```
+
+Il codice è commentato in italiano. Il ciclo principale (in `interfaccia.js`) fa sempre quattro passi:
+
+1. la macchina a stati decide;
+2. l'impianto si muove;
+3. si misurano i KPI;
+4. si disegna.
+
+## Tecnologie
+
+- HTML, CSS e JavaScript, **senza server e senza strumenti di build**: si apre anche con un doppio clic.
+- [Three.js](https://threejs.org) r159 per il 3D (licenza MIT, inclusa in `lib/`).
+- Logica, simulazione e grafici sono scritti da zero.
+
+## Cosa ho imparato
+
+- Pensare un impianto in termini di **sensori → logica → attuatori**.
+- Scrivere la logica come una **tabella di stati e transizioni**, prevedibile e facile da verificare.
+- Che un guasto non si "vede": si **deduce** confrontando segnali. Che le soglie vanno scelte con un margine, per non dare falsi allarmi.
+- Che un solo numero (l'OEE) va **scomposto** per capire cosa migliorare.
+- Che separare modello e vista permette di rifare tutta la grafica, dal 2D al 3D, senza toccare la logica.
+
+## Limiti e sviluppi futuri
+
+- È una simulazione: i pacchi sono casuali, e l'OEE è una versione semplificata.
+- Per un vero gemello digitale servirebbero dati reali, per esempio da un PLC tramite OPC UA.
+- Idee per il futuro: più linee in parallelo, svuotamento delle baie con carrelli, manutenzione preventiva basata sui dati.
+
+## Crediti
+
+- **Three.js**: © three.js authors, licenza MIT (`lib/LICENSE-three.txt`).
+- **Texture**: licenza CC0 (pubblico dominio).
+  - Da [Poly Haven](https://polyhaven.com): "Hangar Concrete Floor" di Dimitrios Savva, "Blue Metal Plate" di Rob Tuytel, "Corrugated Iron 02" di Jenelle van Heerden e Sergej Majboroda.
+  - Da [ambientCG](https://ambientcg.com): "Cardboard 004".
+  - Dettagli in `lib/CREDITI-TEXTURE.txt`.
+
+## Uso dell'intelligenza artificiale
+
+Progetto ideato e guidato da **Riccardo Sentino**, sviluppato con l'aiuto di **Claude Code** (IA di Anthropic).
+
+Io ho:
+- scelto l'argomento e i requisiti (6 baie, guasti, scenari, KPI, grafica 3D);
+- preso le decisioni a ogni passo;
+- guidato lo sviluppo una fase alla volta;
+- provato il risultato di ogni fase.
+
+Il codice è stato scritto insieme all'IA e commentato in italiano, così da poterlo leggere e spiegare riga per riga.
+
+---
+
+### In English
+
+A 3D web simulator of an automated parcel-sorting center. It covers:
+
+- conveyor, barcode scanner, photocells and pusher diverters, with 6 bays;
+- a PLC-style state machine;
+- sensor-based fault diagnostics;
+- an operator HMI;
+- KPIs with OEE and CSV export.
+
+It runs in the browser with plain HTML/CSS/JavaScript and Three.js, and is available in Italian and English with dark and light themes. It was conceived and guided by me and developed with the help of Claude Code (AI).

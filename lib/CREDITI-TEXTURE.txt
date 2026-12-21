@@ -1,0 +1,19 @@
+CREDITI DELLE TEXTURE (foto reali di materiali usate nella vista 3D)
+Tutte con licenza CC0 1.0 (pubblico dominio): uso libero, anche senza citarle.
+Le citiamo lo stesso per correttezza. Sono state ridotte a 512x512 px e
+salvate in js/texture.js.
+
+Pavimento in cemento:   "Hangar Concrete Floor" di Dimitrios Savva
+                        https://polyhaven.com/a/hangar_concrete_floor
+Telaio in metallo:      "Blue Metal Plate" di Rob Tuytel
+                        https://polyhaven.com/a/blue_metal_plate
+Pareti in lamiera:      "Corrugated Iron 02" di Jenelle van Heerden e Sergej Majboroda
+                        https://polyhaven.com/a/corrugated_iron_02
+Cartone dei pacchi:     "Cardboard 004" di ambientCG
+                        https://ambientcg.com/view?id=Cardboard004
+
+Licenza CC0: https://creativecommons.org/publicdomain/zero/1.0/
+
+LIBRERIA 3D
+three.min.js (Three.js r159), licenza MIT: vedi LICENSE-three.txt
+https://threejs.org
