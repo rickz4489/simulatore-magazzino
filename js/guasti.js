@@ -24,7 +24,8 @@ const guasti = {
   mtbf: 900,           // secondi medi tra due guasti dello stesso tipo (vedi glossario: MTBF)
   // Contatori usati dalla diagnostica
   lettureFallite: 0,
-  tempoEncoderFermo: 0
+  tempoEncoderFermo: 0,
+  distanzaOccupata: FOTOCELLULE.map(() => 0) // metri di nastro passati con la fotocellula occupata
 };
 
 function guastoPresente(tipo) {
@@ -50,7 +51,7 @@ function generaGuastiCasuali(dt) {
 function azzeraDiagnostica() {
   guasti.lettureFallite = 0;
   guasti.tempoEncoderFermo = 0;
-  for (const f of FOTOCELLULE) f.distanzaOccupata = 0;
+  guasti.distanzaOccupata.fill(0);
 }
 
 // Riparazione: solo in MANUTENZIONE (non si ripara una macchina in movimento!)
@@ -63,11 +64,11 @@ function ripara(tipo) {
   registra("ok", "msg.riparato", { guasto: tipo });
 }
 
-// DIAGNOSTICA: guarda i sensori e capisce se c'è un guasto.
+// DIAGNOSTICA: gira nel PLC, guarda gli ingressi e capisce se c'è un guasto.
 // Restituisce { tipo, causa, parametri } oppure null se va tutto bene.
 function diagnostica(dt) {
-  // 1) Encoder: il motore è comandato ma il nastro non si muove -> inceppato
-  if (sim.fattoreVelocita > 0 && sim.velocitaMisurata === 0) guasti.tempoEncoderFermo += dt;
+  // 1) Encoder: il motore era comandato (uscita del ciclo prima) ma il nastro non si è mosso -> inceppato
+  if (plc.Q.MOTORE && plc.Q.VEL_MOTORE > 0 && plc.deltaEncoder === 0) guasti.tempoEncoderFermo += dt;
   else guasti.tempoEncoderFermo = 0;
   if (guasti.tempoEncoderFermo > TEMPO_MAX_ENCODER_FERMO) {
     return { tipo: "nastro", causa: "nastroInceppato", parametri: {} };
@@ -77,21 +78,23 @@ function diagnostica(dt) {
     return { tipo: "scanner", causa: "scannerGuasto", parametri: { n: LETTURE_FALLITE_MAX } };
   }
   // 3) Fotocellula occupata per più metri di nastro di quanto sia lungo il pacco più lungo
-  const f = FOTOCELLULE.find(f => f.distanzaOccupata > DISTANZA_MAX_OCCUPATA);
-  if (f) return { tipo: "sensore", causa: "sensoreBloccato", parametri: { fc: f.nome } };
+  FOTOCELLULE.forEach((f, i) => {
+    guasti.distanzaOccupata[i] = plc.I[f.nome] ? guasti.distanzaOccupata[i] + plc.deltaEncoder : 0;
+  });
+  const i = guasti.distanzaOccupata.findIndex(d => d > DISTANZA_MAX_OCCUPATA);
+  if (i >= 0) return { tipo: "sensore", causa: "sensoreBloccato", parametri: { fc: FOTOCELLULE[i].nome } };
   return null;
 }
 
 // ----- Autotest della diagnostica -----
 (function autotest() {
-  const salva = { ...sim };
-  sim.fattoreVelocita = 1; sim.velocitaMisurata = 0;
+  plc.Q.MOTORE = true; plc.Q.VEL_MOTORE = 1000; plc.deltaEncoder = 0;
   diagnostica(0.6);
   console.assert(diagnostica(0.6)?.tipo === "nastro", "motore acceso + encoder fermo = nastro inceppato");
-  sim.fattoreVelocita = 0;
+  plc.Q.MOTORE = false;
   console.assert(diagnostica(5) === null, "nastro fermo per comando: nessun guasto");
   guasti.lettureFallite = 5;
   console.assert(diagnostica(0.1)?.tipo === "scanner", "5 letture fallite = scanner guasto");
   azzeraDiagnostica();
-  Object.assign(sim, salva);
+  plc.Q = {};
 })();

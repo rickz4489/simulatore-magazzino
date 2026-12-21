@@ -190,6 +190,37 @@
       </div>
     </section>
 
+    <!-- ===== PLC: ciclo di scansione, ingressi/uscite e programma Ladder (js/pannelloPlc.js) ===== -->
+    <section class="card plc" id="plc">
+      <h2 data-i18n="plc.titolo">PLC · ingressi, uscite e programma Ladder</h2>
+      <div class="plc-ciclo">
+        <ol class="fasi-ciclo">
+          <li data-i18n="plc.fase1">Legge gli ingressi</li>
+          <li data-i18n="plc.fase2">Esegue il programma</li>
+          <li data-i18n="plc.fase3">Scrive le uscite</li>
+        </ol>
+        <p class="plc-dati">
+          <span data-i18n="plc.ciclo">Tempo di ciclo</span> <b>10 ms</b> ·
+          <span data-i18n="plc.cicli">Cicli eseguiti</span> <b id="plc-cicli">0</b> ·
+          <span data-i18n="plc.durata">Durata reale del programma</span> <b id="plc-durata">—</b> ·
+          <span data-i18n="plc.inseguiti">Pacchi seguiti dal tracking</span> <b id="plc-inseguiti">0</b>
+        </p>
+      </div>
+      <div class="plc-griglia">
+        <div class="plc-io">
+          <h3 data-i18n="plc.ingressi">Ingressi</h3>
+          <table class="tab-io" id="tab-ingressi"></table>
+          <h3 data-i18n="plc.uscite">Uscite</h3>
+          <table class="tab-io" id="tab-uscite"></table>
+        </div>
+        <div class="plc-ladder">
+          <h3 data-i18n="plc.ladder">Programma Ladder (in tempo reale)</h3>
+          <p class="legenda-ladder" data-i18n-html="plc.legenda"></p>
+          <div class="ladder" id="ladder"></div>
+        </div>
+      </div>
+    </section>
+
     <!-- ===== COME FUNZIONA (spiegazione per chi visita il sito) ===== -->
     <section class="card come" id="come-funziona">
       <h2 data-i18n="come.titolo">Come funziona</h2>
@@ -201,7 +232,8 @@
         <article><h3 data-i18n="come.stati.t">4 · Macchina a stati: il cervello</h3><div data-i18n-html="come.stati"></div></article>
         <article><h3 data-i18n="come.guasti.t">5 · Diagnostica dei guasti</h3><div data-i18n-html="come.guasti"></div></article>
         <article><h3 data-i18n="come.oee.t">6 · KPI e OEE</h3><div data-i18n-html="come.oee"></div></article>
-        <article class="come-largo"><h3 data-i18n="come.twin.t">7 · Un piccolo gemello digitale</h3><div data-i18n-html="come.twin"></div></article>
+        <article><h3 data-i18n="come.twin.t">7 · Un piccolo gemello digitale</h3><div data-i18n-html="come.twin"></div></article>
+        <article class="come-largo"><h3 data-i18n="come.plc.t">8 · Il PLC: ciclo di scansione, I/O e Ladder</h3><div data-i18n-html="come.plc"></div></article>
       </div>
     </section>
 
@@ -215,6 +247,7 @@
   <!-- L'ordine conta: ogni file usa cose definite in quelli prima -->
   <script src="js/traduzioni.js"></script>
   <script src="js/simulazione.js"></script>
+  <script src="js/plc.js"></script>          <!-- il PLC: ciclo di scansione, I/O, Ladder -->
   <script src="js/guasti.js"></script>
   <script src="js/statoMacchina.js"></script>
   <script src="js/kpi.js"></script>
@@ -222,6 +255,7 @@
   <script src="js/texture.js"></script>     <!-- foto dei materiali (CC0) -->
   <script src="js/disegno.js"></script>
   <script src="js/grafici.js"></script>
+  <script src="js/pannelloPlc.js"></script>  <!-- tabella I/O e Ladder sullo schermo -->
   <script src="js/interfaccia.js"></script>
 </body>
 </html>

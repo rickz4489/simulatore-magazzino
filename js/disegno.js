@@ -471,12 +471,11 @@ function aggiornaPacchi() {
     const s = Math.max(0, Math.abs(z) - MEZZO_NASTRO); // metri già percorsi sullo scivolo
     o.gruppo.position.set(aX(p.x), (s > 0 ? altezzaScivolo(s) : H_NASTRO) + o.h / 2, z);
     o.gruppo.rotation.x = s > 0 ? Math.sign(z) * PENDENZA * Math.min(1, s / 0.3) : 0;
-    if (p.letto && !o.bollino.visible) {
+    // Bollino colorato appena il PLC ha deciso la baia (il trabocco la può cambiare dopo)
+    if (p.baiaAssegnata && o.bollino.material !== matBollino[p.baiaAssegnata]) {
       o.bollino.material = matBollino[p.baiaAssegnata];
       o.bollino.visible = true;
     }
-    // Il trabocco cambia la baia DOPO la lettura: aggiorniamo il colore del bollino
-    if (p.letto && o.bollino.material !== matBollino[p.baiaAssegnata]) o.bollino.material = matBollino[p.baiaAssegnata];
   }
   // Tolgo dalla scena i pacchi consegnati
   for (const [id, o] of pacchi3d) {
@@ -567,18 +566,10 @@ function aggiornaImpianto(c, sec) {
   aggiornaEtichetta(etichettaIngresso, lingua + sim.inCoda, (g, w, h) =>
     testoEtichetta(g, w, h, `→ ${t("impianto.ingresso").toUpperCase()} · ${sim.inCoda} ${t("impianto.coda")}`, "#e6edf3"));
 
-  // Torretta luminosa: verde = in marcia, giallo lampeggiante = avvio,
-  // rosso = allarme (lampeggia veloce in emergenza), blu = manutenzione
-  const lento = Math.floor(sec * 2) % 2 === 0, veloce = Math.floor(sec * 5) % 2 === 0;
-  const accese = {
-    verde: st === "marcia",
-    giallo: st === "avvio" && lento,
-    rosso: st === "allarme" || (st === "emergenza" && veloce),
-    blu: st === "manutenzione"
-  };
+  // Torretta luminosa: ogni lampada è un'uscita del PLC (il lampeggio lo fa il programma Ladder)
   for (const nome in lampade) {
     const l = lampade[nome];
-    l.mat.color.copy(l.base).multiplyScalar(accese[nome] ? 1 : 0.15);
+    l.mat.color.copy(l.base).multiplyScalar(sim.torretta[nome] ? 1 : 0.15);
   }
 }
 

@@ -1,6 +1,6 @@
 // =========================================================
-// INTERFACCIA: tema chiaro/scuro, lingua, slider.
-// La logica della simulazione arriverà nelle fasi successive.
+// INTERFACCIA: tema chiaro/scuro, lingua, slider, pannelli
+// e il ciclo principale che fa girare PLC e impianto.
 // =========================================================
 
 // Legge una preferenza salvata nel browser; se non può (alcuni browser
@@ -44,6 +44,7 @@ document.getElementById("btn-lingua").addEventListener("click", () => {
   aggiornaPannelloStato();
   aggiornaRegistro(true);
   aggiornaPannelloGuasti(true);
+  costruisciPannelloPLC();
 });
 
 // ----- TEMA -----
@@ -267,6 +268,7 @@ document.getElementById("btn-csv").addEventListener("click", scaricaCSV);
 // fotogramma (circa 60 volte al secondo). A ogni giro: aggiorna e disegna.
 let ultimoIstante = performance.now();
 let timerPannello = 0;
+let tempoDaSimulare = 0; // secondi accumulati, da consumare a passi di 10 ms
 
 function ciclo(adesso) {
   // dt = secondi passati dall'ultimo fotogramma. Massimo 0.1 s: se la scheda
@@ -274,8 +276,14 @@ function ciclo(adesso) {
   const dt = Math.min(0.1, (adesso - ultimoIstante) / 1000);
   ultimoIstante = adesso;
 
-  aggiornaMacchina(dt);     // 1. il "cervello" legge i sensori e decide
-  aggiornaSimulazione(dt);  // 2. l'impianto si muove di conseguenza
+  // Il PLC lavora a cicli fissi di 10 ms, mentre lo schermo va a circa 16 ms per fotogramma:
+  // a ogni fotogramma facciamo tutti i cicli PLC che "ci stanno" nel tempo passato
+  tempoDaSimulare += dt;
+  while (tempoDaSimulare >= PLC_CICLO) {
+    cicloPLC();                      // 1. il PLC legge i sensori, decide e comanda gli attuatori
+    aggiornaSimulazione(PLC_CICLO);  // 2. l'impianto si muove di conseguenza
+    tempoDaSimulare -= PLC_CICLO;
+  }
   aggiornaKPI(dt);          // 3. misuriamo come sta andando
   disegnaImpianto();        // 4. lo mostriamo
 
@@ -288,6 +296,7 @@ function ciclo(adesso) {
     aggiornaPannelloGuasti();
     aggiornaPannelloKPI();
     disegnaTuttiIGrafici();
+    aggiornaPannelloPLC();
     timerPannello = 0.25;
   }
 
@@ -302,4 +311,5 @@ sliderVelocita.dispatchEvent(new Event("input"));
 sliderFlusso.dispatchEvent(new Event("input"));
 aggiornaPannelloStato(); // così i pulsanti sono giusti fin dal primo istante
 aggiornaPannelloGuasti();
+costruisciPannelloPLC();
 requestAnimationFrame(ciclo);

@@ -104,6 +104,7 @@ h2 {
     "impianto impianto comandi"
     "impianto impianto stati"
     "kpi      kpi      allarmi"
+    "plc      plc      plc"
     "come     come     come";
   gap: 1rem;
   padding: 1rem;
@@ -317,6 +318,42 @@ h2 {
 .azioni-kpi summary { cursor: pointer; color: var(--accento); font-weight: 600; padding: .4rem 0; }
 .azioni-kpi details p, .azioni-kpi details li { line-height: 1.5; }
 
+/* ----- PLC: ciclo, tabella I/O, Ladder ----- */
+.plc { grid-area: plc; }
+.plc h3 { font-size: .8rem; margin: .2rem 0 .5rem; color: var(--testo-tenue); font-weight: 600; }
+.plc-ciclo { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.5rem; margin-bottom: 1rem; }
+.fasi-ciclo { display: flex; gap: .4rem; margin: 0; padding: 0; list-style: none; counter-reset: fase; font-size: .8rem; }
+.fasi-ciclo li { counter-increment: fase; padding: .35rem .6rem; border: 1px solid var(--accento); border-radius: 6px; }
+.fasi-ciclo li::before { content: counter(fase) " · "; font-weight: 700; color: var(--accento); }
+.fasi-ciclo li:not(:last-child)::after { content: " →"; color: var(--testo-tenue); }
+.fasi-ciclo li:last-child::after { content: " ↺"; color: var(--testo-tenue); }
+.plc-dati { margin: 0; font-size: .8rem; color: var(--testo-tenue); }
+.plc-dati b { color: var(--testo); font-variant-numeric: tabular-nums; }
+.plc-griglia { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 1rem; }
+.plc-io, .ladder { max-height: 560px; overflow: auto; }
+.tab-io { width: 100%; border-collapse: collapse; font-size: .78rem; margin-bottom: .8rem; }
+.tab-io th { text-align: left; color: var(--testo-tenue); font-weight: 600; padding: .25rem .4rem; border-bottom: 1px solid var(--bordo); position: sticky; top: 0; background: var(--card); }
+.tab-io td { padding: .2rem .4rem; border-bottom: 1px dashed var(--bordo); }
+.tab-io td:nth-child(-n+2) { font-family: Consolas, monospace; white-space: nowrap; }
+.tab-io td.valore { font-family: Consolas, monospace; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tab-io tr.acceso td { background: color-mix(in srgb, var(--ok) 16%, transparent); }
+.tab-io tr.acceso td.valore { color: var(--ok); font-weight: 700; }
+.legenda-ladder { margin: 0 0 .6rem; font-size: .75rem; color: var(--testo-tenue); }
+.legenda-ladder code { font-family: Consolas, monospace; color: var(--testo); }
+.rung { margin-bottom: .6rem; }
+.rung p { margin: 0 0 .1rem; font-size: .75rem; color: var(--testo-tenue); }
+.rung p b { color: var(--accento); }
+.rung svg { display: block; max-width: none; }
+.ladder line { stroke-width: 2; }
+.ladder line.on { stroke: var(--ok); }
+.ladder line.off, .ladder .contatto line, .ladder .bobina circle { stroke: var(--testo-tenue); }
+.ladder line.barra { stroke: var(--testo); stroke-width: 3; }
+.ladder .contatto.chiuso line { stroke: var(--ok); }
+.ladder .bobina circle { fill: none; stroke-width: 2; }
+.ladder .bobina.eccitata circle { stroke: var(--ok); fill: color-mix(in srgb, var(--ok) 30%, transparent); }
+.ladder text { font: 600 10px Consolas, monospace; fill: var(--testo); text-anchor: middle; }
+.ladder text.ind { font-weight: 400; fill: var(--testo-tenue); }
+
 /* ----- Come funziona ----- */
 .come { grid-area: come; scroll-margin-top: 5rem; /* il link "?" non finisce sotto la barra in alto */ }
 .come-intro { margin: 0 0 1rem; color: var(--testo-tenue); font-size: .9rem; }
@@ -326,7 +363,7 @@ h2 {
 .come-griglia p { margin: 0 0 .5rem; }
 .come-griglia ol, .come-griglia ul { margin: 0; padding-left: 1.2rem; }
 .come-griglia ul + p { margin-top: .5rem; }
-.come-largo { grid-column: 1 / -1; }
+.come-largo { grid-column: span 2; }
 a.btn-piccolo { text-decoration: none; }
 
 .piede { text-align: center; padding: 1rem; font-size: .75rem; color: var(--testo-tenue); }
@@ -340,9 +377,12 @@ a.btn-piccolo { text-decoration: none; }
       "comandi  stati"
       "comandi  allarmi"
       "kpi      kpi"
+      "plc      plc"
       "come     come";
   }
   .come-griglia { grid-template-columns: 1fr 1fr; }
+  .come-largo { grid-column: auto; }
+  .plc-griglia { grid-template-columns: 1fr; }
 }
 
 /* ----- Telefono: una colonna ----- */
@@ -350,7 +390,7 @@ a.btn-piccolo { text-decoration: none; }
   .btn-vista { font-size: .65rem; padding: .2rem .45rem; }
   .griglia {
     grid-template-columns: 1fr;
-    grid-template-areas: "impianto" "comandi" "stati" "allarmi" "kpi" "come";
+    grid-template-areas: "impianto" "comandi" "stati" "allarmi" "kpi" "plc" "come";
     padding: .6rem;
   }
   .sottotitolo { display: none; }

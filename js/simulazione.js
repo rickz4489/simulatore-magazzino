@@ -1,9 +1,9 @@
 // =========================================================
-// SIMULAZIONE: il "modello" dell'impianto.
-// Qui c'è solo la fisica e la logica (dove sono i pacchi,
-// cosa legge lo scanner, quando spinge un deviatore).
-// Il disegno è in disegno.js: tenerli separati è come
-// separare il motore di un'auto dalla sua carrozzeria.
+// SIMULAZIONE: il "modello" dell'impianto, cioè la FISICA.
+// Qui non si prende nessuna decisione: il nastro va alla velocità
+// che il PLC comanda, lo scanner manda quello che legge, un deviatore
+// spinge quello che ha davanti quando il PLC lo accende.
+// Le decisioni sono tutte nel PLC (plc.js), il disegno in disegno.js.
 //
 // Unità: il mondo è largo 1600 x 900 "pixel logici".
 // 100 pixel logici = 1 metro.
@@ -32,8 +32,9 @@ const BAIE = [
 ];
 
 // I deviatori (attuatori): uno per ogni posizione x che ha delle baie laterali.
+// "comando" lo scrive il PLC (-1 spingi su, +1 spingi giù, 0 riposo);
 // "estensione" va da 0 (pistone dentro) a 1 (pistone tutto fuori).
-const DEVIATORI = [550, 850, 1150].map(x => ({ x, estensione: 0, lato: 0, timer: 0 }));
+const DEVIATORI = [550, 850, 1150].map(x => ({ x, comando: 0, estensione: 0, lato: 0 }));
 
 // Le fotocellule (sensori di presenza): ingresso, dopo lo scanner,
 // prima di ogni deviatore e a fine linea
@@ -60,8 +61,11 @@ const DESTINAZIONI = [
 // ----- Stato della simulazione (tutto quello che cambia nel tempo) -----
 const sim = {
   tempo: 0,             // secondi simulati
-  velocita: 1,          // m/s, dallo slider
-  fattoreVelocita: 0,   // 0 = nastro fermo, 1 = piena velocità: lo decide la macchina a stati
+  velocita: 1,          // m/s, impostata dall'operatore sull'HMI (il PLC la legge come parametro)
+  velocitaMotore: 0,    // m/s, quella che il PLC comanda davvero al motore (uscita %QW40)
+  encoder: 0,           // metri percorsi dal nastro, misurati dall'encoder (ingresso %ID10)
+  telegrammi: [],       // messaggi dello scanner in attesa di essere letti dal PLC
+  torretta: {},         // spie accese, comandate dalle uscite del PLC
   arriviAttivi: false,  // se arrivano pacchi dai camion: lo decide la macchina a stati
   flusso: 20,           // pacchi/minuto, dallo slider
   pacchi: [],
@@ -108,15 +112,6 @@ function creaPacco() {
   };
 }
 
-// LOGICA DI CONTROLLO dello scanner: dato un pacco, decide la baia.
-// È una funzione "pura" (non tocca nient'altro), così è facile da testare.
-function decidiBaia(pacco) {
-  if (!pacco.leggibile) return { baia: "scarti", esito: "illeggibile" };
-  if (pacco.peso > PESO_MAX) return { baia: "scarti", esito: "pesante" };
-  if (pacco.danneggiato) return { baia: "scarti", esito: "danneggiato" };
-  return { baia: pacco.destinazioneVera, esito: "ok" };
-}
-
 // Mette il pacco nella baia e aggiorna i contatori
 function consegna(pacco, idBaia) {
   sim.baie[idBaia]++;
@@ -130,11 +125,11 @@ function consegna(pacco, idBaia) {
 // ----- Il cuore: avanza la simulazione di "dt" secondi -----
 function aggiornaSimulazione(dt) {
   sim.tempo += dt;
-  // quanti pixel avanza il nastro in questo fotogramma (0 se la macchina a stati lo tiene fermo)
+  // Quanti pixel avanza il nastro: dipende dalla velocità comandata dal PLC.
   // Se il nastro è inceppato il motore gira a vuoto: il nastro non avanza
-  const passo = guasti.nastro ? 0 : sim.velocita * sim.fattoreVelocita * PIXEL_PER_METRO * dt;
-  // L'encoder misura la velocità VERA del nastro (non quella comandata): serve alla diagnostica
-  sim.velocitaMisurata = dt > 0 ? passo / PIXEL_PER_METRO / dt : 0;
+  const passo = guasti.nastro ? 0 : sim.velocitaMotore * PIXEL_PER_METRO * dt;
+  // L'encoder misura il movimento VERO del nastro (non quello comandato): serve al PLC
+  sim.encoder += passo / PIXEL_PER_METRO;
   sim.spostamentoNastro = (sim.spostamentoNastro + passo) % 40;
 
   // 1) ARRIVI: un nuovo pacco ogni 60/flusso secondi (con un po' di casualità)
@@ -161,40 +156,30 @@ function aggiornaSimulazione(dt) {
       const xPrima = p.x;
       p.x += passo;
 
-      // Scanner: legge quando il centro del pacco passa sotto
+      // Scanner: quando il centro del pacco passa sotto, manda un messaggio al PLC
+      // con quello che ha letto (e la posizione dell'encoder in quel momento)
       if (!p.letto && xPrima < SCANNER_X && p.x >= SCANNER_X) {
-        // Scanner guasto: non riesce a leggere nessun codice
-        const decisione = guasti.scanner ? { baia: "scarti", esito: "illeggibile" } : decidiBaia(p);
-        // Conta le letture fallite DI FILA (la diagnostica le usa per capire se lo scanner è guasto)
-        guasti.lettureFallite = decisione.esito === "illeggibile" ? guasti.lettureFallite + 1 : 0;
+        const leggibile = p.leggibile && !guasti.scanner; // scanner guasto: non legge niente
+        sim.telegrammi.push({
+          leggibile, destinazioneVera: leggibile ? p.destinazioneVera : null,
+          peso: p.peso, danneggiato: p.danneggiato, encoder: sim.encoder, pacco: p
+        });
         p.letto = true;
-        p.baiaAssegnata = decisione.baia;
-        p.esito = decisione.esito;
-        sim.scanner = { lampo: 0.3, ok: decisione.esito !== "illeggibile" };
-        sim.ultimoLetto = p;
+        sim.scanner = { lampo: 0.3, ok: leggibile };
       }
 
-      // Deviatori: se la baia assegnata è qui, il deviatore spinge il pacco
+      // Deviatori: mentre il pistone esce, spinge giù dal nastro il pacco che ha davanti
       for (const d of DEVIATORI) {
-        if (xPrima < d.x && p.x >= d.x) {
-          const baia = BAIE.find(b => b.x === d.x && b.id === p.baiaAssegnata);
-          if (!baia) continue;
-          // Baia piena: il deviatore NON spinge, il pacco prosegue fino agli scarti ("trabocco")
-          if (sim.baie[baia.id] >= CAPACITA_BAIA) {
-            p.baiaAssegnata = "scarti";
-            p.esito = "trabocco";
-            continue;
-          }
-          let lato = baia.lato;
-          // Raro guasto meccanico: spinge dalla parte sbagliata (se lì c'è una baia)
-          const esisteOpposta = BAIE.some(b => b.x === d.x && b.lato === -lato);
-          if (esisteOpposta && Math.random() < PROB_DEVIATORE_SBAGLIA) lato = -lato;
-          p.stato = "scivolo";
-          p.direzione = lato;
-          p.x = d.x;
-          d.lato = lato;
-          d.timer = 0.5; // il pistone resta fuori mezzo secondo
-        }
+        if (d.comando === 0 || d.estensione > 0.6 || Math.abs(p.x - d.x) > p.lunghezza / 2) continue;
+        let lato = d.comando;
+        // Raro guasto meccanico: spinge dalla parte sbagliata (se lì c'è una baia)
+        const esisteOpposta = BAIE.some(b => b.x === d.x && b.lato === -lato);
+        if (esisteOpposta && Math.random() < PROB_DEVIATORE_SBAGLIA) lato = -lato;
+        p.stato = "scivolo";
+        p.direzione = lato;
+        p.x = d.x;
+        d.lato = lato;
+        break;
       }
 
       // Fine linea: chi arriva fin qui cade nella baia scarti
@@ -216,14 +201,12 @@ function aggiornaSimulazione(dt) {
   FOTOCELLULE.forEach((f, i) => {
     f.occupata = guasti.sensore === i || sim.pacchi.some(p =>
       p.stato === "nastro" && Math.abs(p.x - f.x) <= p.lunghezza / 2);
-    // Per la diagnostica: quanti metri di nastro sono passati mentre era occupata
-    f.distanzaOccupata = f.occupata ? (f.distanzaOccupata ?? 0) + passo / PIXEL_PER_METRO : 0;
   });
 
-  // 4) ATTUATORI: animazione dei pistoni dei deviatori
+  // 4) ATTUATORI: il pistone esce quando il PLC lo comanda e rientra quando lo spegne
   for (const d of DEVIATORI) {
-    d.timer = Math.max(0, d.timer - dt);
-    const obiettivo = d.timer > 0 ? 1 : 0;
+    if (d.comando !== 0 && d.estensione < 0.05) d.lato = d.comando;
+    const obiettivo = d.comando !== 0 ? 1 : 0;
     d.estensione += (obiettivo - d.estensione) * Math.min(1, dt * 15);
   }
   sim.scanner.lampo = Math.max(0, sim.scanner.lampo - dt);
@@ -236,14 +219,3 @@ function aggiornaSimulazione(dt) {
     for (const id in sim.baie) if (sim.baie[id] > 0) sim.baie[id]--;
   }
 }
-
-// ----- Autotest: controlla che la logica dello scanner sia giusta -----
-// (nella console del browser compare un messaggio solo se qualcosa non va)
-(function autotest() {
-  const base = { leggibile: true, peso: 5, danneggiato: false, destinazioneVera: "nord" };
-  console.assert(decidiBaia(base).baia === "nord", "pacco buono -> sua baia");
-  console.assert(decidiBaia({ ...base, leggibile: false }).baia === "scarti", "illeggibile -> scarti");
-  console.assert(decidiBaia({ ...base, peso: 31 }).esito === "pesante", "troppo pesante -> scarti");
-  console.assert(decidiBaia({ ...base, peso: 30 }).baia === "nord", "30 kg esatti è ancora ok");
-  console.assert(decidiBaia({ ...base, danneggiato: true }).esito === "danneggiato", "danneggiato -> scarti");
-})();

@@ -20,6 +20,7 @@ Funziona nel browser, senza installare niente.
 |---|---|
 | **Impianto** | Nastro trasportatore, scanner di codici a barre, 6 fotocellule, 3 deviatori a spinta e 6 baie: Nord, Sud, Centro, Isole, Estero, Scarti. |
 | **Pacchi casuali** | Ogni pacco ha destinazione, peso e dimensioni. Se il codice è illeggibile, il pacco pesa più di 30 kg o è danneggiato, va negli Scarti. Quando il nastro è pieno, i pacchi aspettano in coda. |
+| **PLC simulato** | Tutta la logica gira in un PLC con ciclo di scansione di 10 ms. Il pannello mostra in tempo reale la tabella degli ingressi e delle uscite (indirizzi `%I`, `%Q`) e il programma **Ladder**, con la corrente in verde. |
 | **Macchina a stati** | 6 stati: Fermo, Avvio, In marcia, Allarme, Emergenza, Manutenzione. Una tabella dice quali comandi sono permessi in ogni stato. |
 | **Baie piene** | Il sistema reagisce per gradi: all'80% rallenta il nastro, al 100% manda i pacchi agli scarti (trabocco), e si ferma in allarme solo se si riempie anche la baia scarti. |
 | **Guasti** | Fotocellula bloccata, nastro inceppato, scanner che non legge. Il sistema li **deduce dai sensori**, e l'operatore li ripara in Manutenzione. |
@@ -44,7 +45,9 @@ Dentro il sito c'è anche la sezione **"Come funziona"**, che spiega i concetti 
 ## Concetti di automazione dimostrati
 
 - **Sensori e attuatori.** I sensori sono le fotocellule, lo scanner e l'encoder; gli attuatori sono il motore e i deviatori. In mezzo c'è il controllo, che legge i sensori e comanda gli attuatori.
-- **Tracking.** Lo scanner assegna il pacco a una baia, e il pacco viene seguito lungo il nastro finché arriva davanti al deviatore giusto.
+- **PLC e ciclo di scansione.** Il controllo vede solo gli ingressi (sensori, pulsanti) e comanda solo le uscite (motore, deviatori, spie): legge, esegue, scrive, 100 volte al secondo.
+- **Tracking a encoder.** Quando lo scanner legge un pacco, il PLC si annota la posizione del nastro; quando il nastro è avanzato della distanza scanner → deviatore, accende il deviatore giusto.
+- **Ladder.** Le uscite sono decise da un programma a contatti, con interblocco tra i due lati di un deviatore e un contatto di emergenza in serie al motore.
 - **Macchina a stati come in un PLC.** L'emergenza è raggiungibile da ogni stato. Dopo un'emergenza la macchina non riparte mai da sola: servono RESET e poi START.
 - **Fail-safe.** Un pacco che nessuno devia finisce negli Scarti, mai in una baia sbagliata.
 - **Isteresi.** L'avviso "baia quasi piena" si accende all'80% ma si spegne solo sotto il 70%, così non si accende e si spegne di continuo.
@@ -69,7 +72,9 @@ Dentro il sito c'è anche la sezione **"Come funziona"**, che spiega i concetti 
 index.html            la pagina
 css/stile.css         grafica, temi chiaro/scuro, versione telefono
 js/traduzioni.js      testi in italiano e inglese
-js/simulazione.js     nastro, pacchi, scanner, fotocellule, deviatori, baie (il "modello")
+js/simulazione.js     nastro, pacchi, scanner, fotocellule, deviatori, baie (la fisica)
+js/plc.js             il PLC: tabella I/O, ciclo di scansione, tracking, programma Ladder
+js/pannelloPlc.js     tabella I/O e schema Ladder sullo schermo
 js/guasti.js          guasti casuali e diagnostica
 js/statoMacchina.js   macchina a stati, allarmi, gestione baie piene
 js/kpi.js             calcolo di KPI e OEE, export CSV
@@ -83,8 +88,8 @@ immagini/             screenshot di questo README
 
 Il codice è commentato in italiano. Il ciclo principale (in `interfaccia.js`) fa sempre quattro passi:
 
-1. la macchina a stati decide;
-2. l'impianto si muove;
+1. il PLC fa i suoi cicli da 10 ms (legge i sensori, decide, comanda gli attuatori);
+2. dopo ogni ciclo l'impianto si muove;
 3. si misurano i KPI;
 4. si disegna.
 
@@ -96,7 +101,7 @@ Il codice è commentato in italiano. Il ciclo principale (in `interfaccia.js`) f
 
 ## Cosa ho imparato
 
-- Pensare un impianto in termini di **sensori → logica → attuatori**.
+- Pensare un impianto in termini di **sensori → logica → attuatori**, e che il controllo non "vede" l'impianto: conosce solo i suoi ingressi.
 - Scrivere la logica come una **tabella di stati e transizioni**, prevedibile e facile da verificare.
 - Che un guasto non si "vede": si **deduce** confrontando segnali. Che le soglie vanno scelte con un margine, per non dare falsi allarmi.
 - Che un solo numero (l'OEE) va **scomposto** per capire cosa migliorare.
@@ -135,7 +140,7 @@ Il codice è stato scritto insieme all'IA e commentato in italiano, così da pot
 A 3D web simulator of an automated parcel-sorting center. It covers:
 
 - conveyor, barcode scanner, photocells and pusher diverters, with 6 bays;
-- a PLC-style state machine;
+- a simulated PLC (10 ms scan cycle, I/O table, encoder tracking, live Ladder diagram) running a state machine;
 - sensor-based fault diagnostics;
 - an operator HMI;
 - KPIs with OEE and CSV export.

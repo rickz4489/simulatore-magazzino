@@ -4,7 +4,8 @@
 //   fermo, avvio, marcia, allarme, emergenza, manutenzione
 // e cambia stato solo per un comando dell'operatore
 // o per un evento (es. "baia scarti piena").
-// È lo stesso modo in cui si programmano i PLC industriali.
+// Questo codice gira DENTRO il PLC (plc.js), a ogni ciclo di scansione:
+// legge solo l'immagine degli ingressi (plc.I), mai l'impianto direttamente.
 // =========================================================
 
 // Tabella delle transizioni comandate: TRANSIZIONI[statoAttuale][comando] = nuovoStato.
@@ -37,14 +38,18 @@ const macchina = {
   tempoNelloStato: 0,
   causaAllarme: null,   // perché siamo in allarme (serve per sapere se si può resettare)
   rallentato: false,
+  fattoreVelocita: 0,   // 0 = nastro fermo, 1 = piena velocità (rampa in avvio, 0,6 se rallentato)
   livelliBaie: {},      // "ok" / "quasi" / "piena" per ogni baia: serve a registrare solo i CAMBIAMENTI
   registro: [],         // registro allarmi: { ora, livello, chiave, parametri }
   versioneRegistro: 0   // aumenta a ogni nuovo messaggio, così l'interfaccia sa quando ridisegnarlo
 };
 
 // Le possibili cause di allarme, ognuna con la condizione che dice se è ancora presente
+// Livello di una baia letto dal suo sensore (ingresso numerico del PLC)
+const livelloBaia = id => plc.I[tagLivello(id)] ?? 0;
+
 const CAUSE_ALLARME = {
-  scartiPiena: () => sim.baie.scarti >= CAPACITA_BAIA * SOGLIA_QUASI_PIENA,
+  scartiPiena: () => livelloBaia("scarti") >= CAPACITA_BAIA * SOGLIA_QUASI_PIENA,
   // Per i guasti: la causa resta finché il guasto rilevato non viene riparato
   nastroInceppato: () => guasti.rilevati.has("nastro"),
   scannerGuasto: () => guasti.rilevati.has("scanner"),
@@ -78,16 +83,15 @@ function cambiaStato(nuovo, comandoOEvento) {
   registra(livelloStato(nuovo), "msg.transizione", { causa: comandoOEvento, da, a: nuovo });
 }
 
-// Chiamata dai pulsanti del pannello
-function comando(nome) {
-  // "Svuota baie" non cambia stato: è un'azione permessa solo in manutenzione
-  if (nome === "SVUOTA") {
-    if (macchina.stato !== "manutenzione") return;
-    for (const id in sim.baie) sim.baie[id] = 0;
-    registra("info", "msg.svuotate");
-    return;
-  }
+// "Svuota baie": lavoro manuale degli operatori, permesso solo in manutenzione (impianto fermo)
+function svuotaBaie() {
+  if (macchina.stato !== "manutenzione") return;
+  for (const id in sim.baie) sim.baie[id] = 0;
+  registra("info", "msg.svuotate");
+}
 
+// Chiamata dal PLC quando vede il fronte di salita di un pulsante
+function applicaComando(nome) {
   const nuovo = prossimoStato(macchina.stato, nome);
   if (!nuovo) return; // comando non permesso in questo stato: ignorato, come farebbe un PLC
 
@@ -101,9 +105,14 @@ function comando(nome) {
   cambiaStato(nuovo, nome);
 }
 
-// Eseguita a ogni fotogramma: controlla i sensori e decide cosa fanno gli attuatori
+// Eseguita a ogni ciclo del PLC: guarda gli ingressi e decide lo stato e la velocità
 function aggiornaMacchina(dt) {
   macchina.tempoNelloStato += dt;
+  // 0) Catena di emergenza aperta (fungo premuto): emergenza, da QUALSIASI stato
+  if (!plc.I.ES_OK && macchina.stato !== "emergenza") {
+    macchina.causaAllarme = null;
+    cambiaStato("emergenza", "EMERGENZA");
+  }
   const s = macchina.stato;
 
   // 1) Transizione automatica: finito l'avvio graduale si va in marcia
@@ -112,7 +121,7 @@ function aggiornaMacchina(dt) {
   // 2) Controllo delle baie: registriamo solo quando un livello PEGGIORA
   macchina.rallentato = false;
   for (const b of BAIE) {
-    const riempimento = sim.baie[b.id] / CAPACITA_BAIA;
+    const riempimento = livelloBaia(b.id) / CAPACITA_BAIA;
     const prima = macchina.livelliBaie[b.id] ?? "ok";
     let livello = riempimento >= 1 ? "piena" : riempimento >= SOGLIA_QUASI_PIENA ? "quasi" : "ok";
     // ISTERESI: un avviso si accende a una soglia ma si spegne solo a una soglia più bassa.
@@ -127,7 +136,7 @@ function aggiornaMacchina(dt) {
   }
 
   // 3) Allarme: se la baia scarti è piena non c'è più posto per niente -> si ferma la linea
-  if ((s === "marcia" || s === "avvio") && sim.baie.scarti >= CAPACITA_BAIA) {
+  if ((s === "marcia" || s === "avvio") && livelloBaia("scarti") >= CAPACITA_BAIA) {
     macchina.causaAllarme = "scartiPiena";
     registra("allarme", "msg.scartiPiena");
     cambiaStato("allarme", "auto");
@@ -145,11 +154,11 @@ function aggiornaMacchina(dt) {
     }
   }
 
-  // 4) Comando degli attuatori in base allo stato
+  // 4) Velocità in base allo stato (il PLC la trasforma nell'uscita del motore)
   const stato = macchina.stato;
-  if (stato === "avvio") sim.fattoreVelocita = Math.min(1, macchina.tempoNelloStato / DURATA_AVVIO); // rampa
-  else if (stato === "marcia") sim.fattoreVelocita = macchina.rallentato ? FATTORE_RALLENTATO : 1;
-  else sim.fattoreVelocita = 0; // fermo, allarme, emergenza, manutenzione: nastro fermo
+  if (stato === "avvio") macchina.fattoreVelocita = Math.min(1, macchina.tempoNelloStato / DURATA_AVVIO); // rampa
+  else if (stato === "marcia") macchina.fattoreVelocita = macchina.rallentato ? FATTORE_RALLENTATO : 1;
+  else macchina.fattoreVelocita = 0; // fermo, allarme, emergenza, manutenzione: nastro fermo
 
   // I camion continuano a scaricare pacchi durante i fermi NON programmati (allarme, emergenza):
   // la coda all'ingresso cresce, ed è proprio il costo di un fermo imprevisto.
