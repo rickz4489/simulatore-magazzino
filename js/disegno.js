@@ -122,15 +122,7 @@ pavimento.rotation.x = -Math.PI / 2;
 pavimento.receiveShadow = true;
 scena.add(pavimento);
 
-// Le pareti si vedono solo da dentro: quando la telecamera esce, diventano "trasparenti"
-const matLamiera = materialeFoto("lamiera", 15, 2.6, { roughness: 0.6, metalness: 0.5, color: 0xc4c9cf });
-[[40, 0, -14, 0], [40, 0, 14, Math.PI], [28, -20, 0, Math.PI / 2], [28, 20, 0, -Math.PI / 2]].forEach(([larg, x, z, rot]) => {
-  const p = new THREE.Mesh(new THREE.PlaneGeometry(larg, 7), matLamiera);
-  p.position.set(x, 3.5, z);
-  p.rotation.y = rot;
-  p.receiveShadow = true;
-  scena.add(p);
-});
+// I muri, con finestre e portoni, sono in fabbrica.js
 
 // Strisce gialle a terra attorno all'area dell'impianto (dove i pedoni non entrano)
 const matGiallo = new THREE.MeshStandardMaterial({ color: 0xf2c200, roughness: 0.7 });
@@ -600,18 +592,24 @@ function aggiornaCartello() {
 // ----- Telecamera che gira attorno all'impianto ("orbita") -----
 // La posizione è data da 3 numeri, come su un mappamondo:
 //   az = angolo attorno all'impianto, pol = inclinazione (0 = dall'alto), raggio = distanza
-const vista = { az: 0, pol: 1.0, raggio: 15.2, bersaglio: new THREE.Vector3(-1.2, 0, 0.5) };
+// La telecamera sta sempre dentro il capannone, sotto le lampade (vedi aggiornaCamera).
+// fov = quanto è "largo" l'obiettivo in gradi: la vista dall'alto usa un grandangolo,
+// perché da 5 m di altezza un obiettivo normale non inquadra tutto l'impianto.
+const FOV_NORMALE = 38;
+const vista = { az: 0, pol: 1.16, raggio: 14.2, bersaglio: new THREE.Vector3(-0.5, 0, 0.5), fov: FOV_NORMALE };
 const VISTE = {
-  lato:        { az: 0,     pol: 1.0,  raggio: 15.2, bersaglio: [-1.2, 0, 0.5] },
-  prospettiva: { az: -0.6,  pol: 0.9,  raggio: 13.5, bersaglio: [-0.2, 0.2, 0.4] },
-  alto:        { az: 0,     pol: 0.02, raggio: 16,   bersaglio: [-0.6, 0, 0] }
+  lato:        { az: 0,     pol: 1.16, raggio: 14.2, bersaglio: [-0.5, 0, 0.5] },
+  prospettiva: { az: -0.6,  pol: 1.15, raggio: 13,   bersaglio: [-0.2, 0.2, 0.4] },
+  alto:        { az: 0,     pol: 0.02, raggio: 5.4,  bersaglio: [-0.3, 0, 0.3], fov: 88 },
+  capannone:   { az: 0.75,  pol: 1.38, raggio: 19,   bersaglio: [0, 1.5, -1] } // dal basso, si vede anche il tetto
 };
-const RAGGIO = { min: 3.5, max: 26 }, POL = { min: 0.02, max: 1.45 };
+const ALTEZZA_MAX_CAMERA = 5.7; // m: sotto le lampade (6,1 m) e il tetto (7 m)
+const RAGGIO = { min: 3.5, max: 30 }, POL = { min: 0.02, max: 1.45 };
 let obiettivo = null; // vista verso cui la telecamera sta scivolando
 
 function vaiAVista(nome) {
   const v = VISTE[nome];
-  obiettivo = { ...v, bersaglio: new THREE.Vector3(...v.bersaglio), tempo: 1.2 };
+  obiettivo = { ...v, fov: v.fov ?? FOV_NORMALE, bersaglio: new THREE.Vector3(...v.bersaglio), tempo: 1.2 };
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) obiettivo.tempo = 0;
 }
 const limita = (v, min, max) => Math.min(max, Math.max(min, v));
@@ -623,8 +621,8 @@ function zoom(fattore) { vista.raggio = limita(vista.raggio * fattore, RAGGIO.mi
 function sposta(dx, dy) {
   // Sposta il punto guardato sul pavimento, nella direzione in cui si trascina
   const k = vista.raggio * 0.0016, sin = Math.sin(vista.az), cos = Math.cos(vista.az);
-  vista.bersaglio.x = limita(vista.bersaglio.x - (cos * dx + sin * dy) * k, -11, 10);
-  vista.bersaglio.z = limita(vista.bersaglio.z - (-sin * dx + cos * dy) * k, -6, 6);
+  vista.bersaglio.x = limita(vista.bersaglio.x - (cos * dx + sin * dy) * k, -18, 18); // tutto il capannone
+  vista.bersaglio.z = limita(vista.bersaglio.z - (-sin * dx + cos * dy) * k, -12, 12);
 }
 
 function aggiornaCamera(dt) {
@@ -635,6 +633,7 @@ function aggiornaCamera(dt) {
     vista.az += dAz * k;
     vista.pol += (obiettivo.pol - vista.pol) * k;
     vista.raggio += (obiettivo.raggio - vista.raggio) * k;
+    vista.fov += (obiettivo.fov - vista.fov) * k;
     vista.bersaglio.lerp(obiettivo.bersaglio, k);
     if (obiettivo.tempo <= 0) obiettivo = null;
   }
@@ -643,7 +642,15 @@ function aggiornaCamera(dt) {
     bersaglio.x + raggio * Math.sin(pol) * Math.sin(az),
     bersaglio.y + raggio * Math.cos(pol),
     bersaglio.z + raggio * Math.sin(pol) * Math.cos(az));
+  // La telecamera resta sempre dentro il capannone: mai dentro un muro, mai sopra il tetto
+  camera.position.x = limita(camera.position.x, -19.6, 19.6);
+  camera.position.y = limita(camera.position.y, 0.3, ALTEZZA_MAX_CAMERA);
+  camera.position.z = limita(camera.position.z, -13.6, 13.6);
   camera.lookAt(bersaglio);
+  if (camera.fov !== vista.fov) {
+    camera.fov = vista.fov;
+    camera.updateProjectionMatrix();
+  }
 }
 
 // Mouse e dita: trascina = ruota; tasto destro o Maiusc = sposta; rotella o due dita = zoom
@@ -690,7 +697,10 @@ document.querySelectorAll("[data-vista]").forEach(b => b.addEventListener("click
 
 // ----- Il disegno di un fotogramma -----
 let ultimoFotogramma = performance.now();
-let ultimoSfondo = null;
+// Fuori dal capannone è giorno: cielo chiaro, e in lontananza il piazzale sfuma nella foschia
+const CIELO = 0xbcd3e8;
+scena.background = new THREE.Color(CIELO);
+scena.fog = new THREE.Fog(CIELO, 45, 110);
 function disegnaImpianto() {
   if (!renderer) {
     cartello.hidden = false;
@@ -702,12 +712,6 @@ function disegnaImpianto() {
   const dt = Math.min(0.1, (adesso - ultimoFotogramma) / 1000);
   ultimoFotogramma = adesso;
   const c = coloriTema();
-  // Lo sfondo oltre le pareti segue il tema chiaro/scuro
-  if (c.sfondo !== ultimoSfondo) {
-    ultimoSfondo = c.sfondo;
-    scena.background = new THREE.Color(c.sfondo);
-    scena.fog = new THREE.Fog(c.sfondo, 30, 70);
-  }
   aggiornaPacchi();
   aggiornaImpianto(c, adesso / 1000);
   aggiornaCartello();

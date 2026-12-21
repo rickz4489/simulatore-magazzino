@@ -26,7 +26,7 @@ Funziona nel browser, senza installare niente.
 | **Guasti** | Fotocellula bloccata, nastro inceppato, scanner che non legge. Il sistema li **deduce dai sensori**, e l'operatore li ripara in Manutenzione. |
 | **Pannello operatore (HMI)** | Pulsanti START, STOP, RESET ed EMERGENZA; regolazione di velocità e flusso; 3 scenari; registro allarmi. |
 | **KPI** | Throughput, % errori, % scarti, tempo di fermo e OEE (Disponibilità × Prestazione × Qualità). Due grafici nel tempo ed export del report in CSV per Excel. |
-| **Vista 3D** | Telecamera libera (ruota, zoom, sposta) e 3 viste pronte. Texture reali, e una torretta luminosa con i colori della norma IEC 60204-1. |
+| **Vista 3D** | L'impianto sta dentro un capannone completo: struttura in acciaio, tetto con lucernari, scaffalature porta-pallet, 3 baie di carico con camion, corsie pedonali e ufficio. Telecamera libera (ruota, zoom, sposta) e 4 viste pronte, compresa "Capannone". Texture reali, e una torretta luminosa con i colori della norma IEC 60204-1. |
 | **Accessibile ovunque** | Tema scuro "sala controllo" e tema chiaro; italiano e inglese; funziona su computer e telefono. |
 
 Dentro il sito c'è anche la sezione **"Come funziona"**, che spiega i concetti a chi non è del settore.
@@ -79,6 +79,7 @@ js/guasti.js          guasti casuali e diagnostica
 js/statoMacchina.js   macchina a stati, allarmi, gestione baie piene
 js/kpi.js             calcolo di KPI e OEE, export CSV
 js/disegno.js         scena 3D con Three.js (la "vista")
+js/fabbrica.js        il capannone attorno all'impianto (solo grafica)
 js/grafici.js         grafici disegnati da zero su canvas
 js/interfaccia.js     pulsanti, pannelli e ciclo principale
 js/texture.js         foto dei materiali, incorporate nel file
@@ -142,7 +143,7 @@ A 3D web simulator of an automated parcel-sorting center. It covers:
 - conveyor, barcode scanner, photocells and pusher diverters, with 6 bays;
 - a simulated PLC (10 ms scan cycle, I/O table, encoder tracking, live Ladder diagram) running a state machine;
 - sensor-based fault diagnostics;
-- an operator HMI;
+- an operator HMI with a 3D view of the whole warehouse building;
 - KPIs with OEE and CSV export.
 
 It runs in the browser with plain HTML/CSS/JavaScript and Three.js, and is available in Italian and English with dark and light themes. It was conceived and guided by me and developed with the help of Claude Code (AI).
