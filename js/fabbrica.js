@@ -150,8 +150,9 @@ scatoleIstanziate(matCorrente, correnti);
 
 // ----- Baie di carico sulla parete destra (x = 20) -----
 // Ogni baia ha un portone sezionale, i paracolpi neri e un semaforo:
-// verde = camion attraccato, si può caricare; rosso = baia chiusa.
-const BAIE_CARICO = [{ z: -7, camion: true, aperta: false }, { z: 0, camion: true, aperta: true }, { z: 7, camion: false, aperta: false }];
+// verde = camion attraccato, si può caricare; rosso = nessun camion. I camion (che vanno e vengono) sono in persone.js
+const BAIE_CARICO = [{ z: -7, aperta: true }, { z: 0, aperta: true }, { z: 7, aperta: true }];
+const semaforiBaie = [];
 // Portone sezionale: le doghe orizzontali sono disegnate su un piccolo canvas usato come immagine
 // (così da fuori, dove il muro non si vede, non restano pezzi sospesi a mezz'aria)
 const canvasPortone = Object.assign(document.createElement("canvas"), { width: 8, height: 64 });
@@ -173,56 +174,53 @@ function portone(x, z, aperto) {
   scena.add(p);
 }
 
-// Un camion fatto di scatole: semirimorchio (13,6 m) e motrice, con le ruote
-function camion(z, coloreRimorchio, coloreCabina) {
-  const g = new THREE.Group();
+// Un camion fatto di scatole, in DUE pezzi agganciati come quelli veri (così in curva si "piega"):
+// - rimorchio (13,6 m): origine al centro del retro, quello che va contro il portone; si allunga verso +x
+// - motrice: origine sulla ralla, il perno dove si aggancia il rimorchio (12,7 m davanti al retro)
+// Dove si trovano e come si muovono lo decide persone.js.
+function camion(coloreRimorchio, coloreCabina) {
+  const rimorchio = new THREE.Group(), motrice = new THREE.Group();
   const matRim = colore(coloreRimorchio, { roughness: 0.5 }), matCab = colore(coloreCabina, { roughness: 0.4, metalness: 0.3 });
-  const xr = 20.3 + 6.8; // centro del rimorchio, appoggiato al muro
-  // Il rimorchio è aperto dietro (verso il capannone): pavimento, tetto e due fianchi
-  scatola(13.6, 0.08, 2.5, matScuro, xr, 1.2, z, g);
-  scatola(13.6, 0.05, 2.5, matRim, xr, 3.9, z, g);
-  for (const dz of [-1.25, 1.25]) scatola(13.6, 2.7, 0.05, matRim, xr, 2.55, z + dz, g);
-  scatola(0.05, 2.7, 2.5, matRim, xr + 6.8, 2.55, z, g);
-  scatola(13.6, 0.3, 0.06, matCab, xr, 3.6, z + 1.28, g); // fascia colorata
-  scatola(12, 0.25, 1.2, matScuro, xr + 0.5, 0.95, z, g);  // telaio
+  const L = 13.6;
+  // Il rimorchio è aperto dietro (verso il capannone): pavimento, tetto, due fianchi e il fondo
+  scatola(L, 0.08, 2.5, matScuro, L / 2, 1.2, 0, rimorchio);
+  scatola(L, 0.05, 2.5, matRim, L / 2, 3.9, 0, rimorchio);
+  for (const dz of [-1.25, 1.25]) scatola(L, 2.7, 0.05, matRim, L / 2, 2.55, dz, rimorchio);
+  scatola(0.05, 2.7, 2.5, matRim, L, 2.55, 0, rimorchio);
+  scatola(L, 0.3, 0.06, matCab, L / 2, 3.6, 1.28, rimorchio); // fascia colorata
+  scatola(12, 0.25, 1.2, matScuro, L / 2 + 0.5, 0.95, 0, rimorchio); // telaio
   // Motrice
-  const xm = xr + 6.8 + 1.6;
-  scatola(2.2, 2.4, 2.45, matCab, xm + 0.5, 2.25, z, g);
-  scatola(0.05, 0.9, 2.1, new THREE.MeshStandardMaterial({ color: 0x1b2836, roughness: 0.1, metalness: 0.5 }), xm + 1.62, 2.75, z, g); // parabrezza
-  scatola(3.6, 0.35, 1.2, matScuro, xm, 0.85, z, g);
-  // Ruote: 3 assi sotto il rimorchio, 2 sotto la motrice
-  for (const x of [xr + 3.2, xr + 4.5, xr + 5.8, xm - 1.2, xm + 1.0])
-    for (const dz of [-1.0, 1.0]) cilindro(0.5, 0.35, matScuro, "z", x, 0.5, z + dz, g);
-  g.traverse(o => { o.castShadow = false; });
-  scena.add(g);
+  scatola(2.2, 2.4, 2.45, matCab, 3.0, 2.25, 0, motrice);
+  scatola(0.05, 0.9, 2.1, new THREE.MeshStandardMaterial({ color: 0x1b2836, roughness: 0.1, metalness: 0.5 }), 4.12, 2.75, 0, motrice); // parabrezza
+  scatola(3.6, 0.35, 1.2, matScuro, 2.5, 0.85, 0, motrice);
+  // Ruote: 3 assi in fondo al rimorchio, 2 sotto la motrice
+  for (const [x, g] of [[1.6, rimorchio], [2.9, rimorchio], [4.2, rimorchio], [1.3, motrice], [3.5, motrice]])
+    for (const dz of [-1.0, 1.0]) cilindro(0.5, 0.35, matScuro, "z", x, 0.5, dz, g);
+  for (const g of [rimorchio, motrice]) {
+    g.traverse(o => { o.castShadow = false; });
+    scena.add(g);
+  }
+  return { rimorchio, motrice, matCab };
 }
 
 for (const b of BAIE_CARICO) {
   portone(20.1, b.z, b.aperta);
   for (const dz of [-1.65, 1.65]) scatola(0.15, 0.4, 0.25, matScuro, 19.9, 1.0, b.z + dz);     // paracolpi
   scatola(0.12, 0.25, 0.12, matScuro, 19.9, 3.55, b.z - 1.2);                                  // semaforo
-  const s = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 8), b.camion ? semaforoAcceso.verde : semaforoAcceso.rosso);
+  const s = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 8), semaforoAcceso.verde);
   s.position.set(19.82, 3.55, b.z - 1.2);
   scena.add(s);
+  semaforiBaie.push(s);
   // Striscia gialla a terra davanti alla baia
   const striscia = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 0.12), matGiallo);
   striscia.rotation.set(-Math.PI / 2, 0, Math.PI / 2);
   striscia.position.set(18.4, 0.004, b.z);
   scena.add(striscia);
-  if (b.camion) camion(b.z, b.aperta ? 0xe9ecef : 0xdfe3e8, b.aperta ? 0x2f5f9e : 0xb3261e);
-  if (b.aperta) {
-    // Rampa (piano di carico) tra pavimento e camion, con dentro qualche pallet
-    scatola(1.8, 0.05, 2.2, matMetallo, 19.1, 0.03, b.z);
-    for (const [dx, dz] of [[1.5, -0.6], [1.5, 0.6], [3, -0.6], [3, 0.6]]) {
-      scatola(1.2, 0.144, 0.8, matLegno, 20 + dx, 1.2 + 0.072, b.z + dz);
-      scatola(1.1, 1.0, 0.76, matCartone, 20 + dx, 1.344 + 0.5, b.z + dz);
-    }
-  }
+  if (b.aperta) scatola(1.8, 0.05, 2.2, matMetallo, 19.1, 0.03, b.z); // rampa (piano di carico) verso il camion
 }
 
-// ----- Pallet in attesa davanti alle baie (pronti da caricare) e in arrivo a sinistra -----
+// ----- Pallet in arrivo, vicino al portone di sinistra (quelli in partenza li gestisce persone.js) -----
 const AREE_PALLET = [
-  ...[-7, 0, 7].flatMap(z => [15.4, 16.8].flatMap(x => [-1.05, 0, 1.05].map(dz => [x, z + dz]))),
   ...[-17.5, -16, -14.5].flatMap(x => [-2.2, -1.1, 0, 1.1, 2.2].map(z => [x, z]))
 ];
 for (const [x, z] of AREE_PALLET) {

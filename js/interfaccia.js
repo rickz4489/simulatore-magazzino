@@ -97,6 +97,11 @@ function aggiornaPannelloInfo() {
   scrivi("cnt-smistati", sim.contatori.smistati);
   scrivi("cnt-scarti", sim.contatori.scarti);
   scrivi("cnt-coda", sim.inCoda);
+  scrivi("cnt-spediti", logistica.pacchiSpediti);
+  scrivi("cnt-camion", logistica.camionPartiti);
+  const sat = saturazioneMedia(), att = attesaMediaPallet();
+  scrivi("cnt-saturazione", sat === null ? "—" : Math.round(sat * 100) + "%");
+  scrivi("cnt-attesa", att === null ? "—" : Math.round(att) + " s");
 }
 
 // ----- PULSANTI DI COMANDO -----
@@ -134,7 +139,11 @@ function aggiornaPannelloStato() {
     btn.disabled = cmd === "SVUOTA" ? stato !== "manutenzione" : !prossimoStato(stato, cmd);
   });
   document.getElementById("btn-emergenza").classList.toggle("premuto", stato === "emergenza");
+  const operatore = document.getElementById("btn-operatore");
+  operatore.dataset.i18n = persone.tecnico.dentro ? "comandi.operatoreEsce" : "comandi.operatoreEntra";
+  operatore.textContent = t(operatore.dataset.i18n);
 }
+document.getElementById("btn-operatore").addEventListener("click", () => { mandaTecnico(); aggiornaPannelloStato(); });
 
 // ----- REGISTRO ALLARMI -----
 // Trasforma un messaggio salvato (chiave + parametri) in testo nella lingua attuale
@@ -143,7 +152,7 @@ function formattaMessaggio(voce) {
     const v = voce.parametri[nome];
     if (nome === "baia") return t("baia." + v);
     if (nome === "da" || nome === "a") return t("stato." + v);
-    if (nome === "causa" && v === "auto") return t("causa.auto");
+    if (nome === "causa" && (v === "auto" || v === "sicurezza")) return t("causa." + v);
     if (nome === "guasto") return t("guasto." + v);
     if (nome === "scenario") return t("scenario." + v);
     return v;
@@ -199,6 +208,7 @@ const SCENARI = {
   guasto:      { flusso: 25, velocita: 1.0, mtbf: 120, guastoSubito: true }
 };
 
+document.getElementById("modo-camion").addEventListener("change", e => impostaModoCamion(e.target.value));
 document.getElementById("scenario").addEventListener("change", e => {
   const nome = e.target.value;
   const s = SCENARI[nome];
@@ -282,6 +292,7 @@ function ciclo(adesso) {
   while (tempoDaSimulare >= PLC_CICLO) {
     cicloPLC();                      // 1. il PLC legge i sensori, decide e comanda gli attuatori
     aggiornaSimulazione(PLC_CICLO);  // 2. l'impianto si muove di conseguenza
+    muoviPersone(PLC_CICLO);         //    e anche le persone e il carrello elevatore
     tempoDaSimulare -= PLC_CICLO;
   }
   aggiornaKPI(dt);          // 3. misuriamo come sta andando

@@ -1,0 +1,33 @@
+Personaggi 3D: "Mini Characters" 2.0 di Kenney - https://kenney.nl/assets/mini-characters-1
+File usati: character-worker.glb, character-female-c.glb, Textures/colormap.png (incorporati in js/modelli.js)
+
+Testo della licenza originale:
+
+	
+
+	Mini Characters (2.0)
+
+	Created/distributed by Kenney (www.kenney.nl)
+	Creation date: 07-11-2026 11:14
+	
+			------------------------------
+
+	License: (Creative Commons Zero, CC0)
+	http://creativecommons.org/publicdomain/zero/1.0/
+
+	You can use this content for personal, educational, and commercial purposes.
+
+	Support by crediting 'Kenney' or 'www.kenney.nl' (this is not a requirement)
+
+			------------------------------
+
+	• Website : www.kenney.nl
+	• Donate  : www.kenney.nl/donate
+
+	• Patreon : patreon.com/kenney
+	
+	Follow on social media for updates:
+
+	• Twitter:	 twitter.com/KenneyNL
+	• BlueSky:	 kenney.bsky.social
+	• Instagram: instagram.com/kenney_nl

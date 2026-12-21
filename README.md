@@ -26,6 +26,8 @@ Funziona nel browser, senza installare niente.
 | **Guasti** | Fotocellula bloccata, nastro inceppato, scanner che non legge. Il sistema li **deduce dai sensori**, e l'operatore li ripara in Manutenzione. |
 | **Pannello operatore (HMI)** | Pulsanti START, STOP, RESET ed EMERGENZA; regolazione di velocità e flusso; 3 scenari; registro allarmi. |
 | **KPI** | Throughput, % errori, % scarti, tempo di fermo e OEE (Disponibilità × Prestazione × Qualità). Due grafici nel tempo ed export del report in CSV per Excel. |
+| **Persone e logistica** | 3 magazzinieri animati portano i pacchi dalle baie ai pallet di ogni destinazione; un carrello elevatore carica i pallet pieni sui camion della loro linea; i camion pieni partono e ne arrivano di nuovi. Il carrello frena se ha una persona davanti. |
+| **Sicurezza** | Area protetta sorvegliata da uno scanner laser (ingresso `%I0.5`): se un tecnico entra, il PLC ferma il motore; si riparte solo quando è uscito, con RESET e poi START. |
 | **Vista 3D** | L'impianto sta dentro un capannone completo: struttura in acciaio, tetto con lucernari, scaffalature porta-pallet, 3 baie di carico con camion, corsie pedonali e ufficio. Telecamera libera (ruota, zoom, sposta) e 4 viste pronte, compresa "Capannone". Texture reali, e una torretta luminosa con i colori della norma IEC 60204-1. |
 | **Accessibile ovunque** | Tema scuro "sala controllo" e tema chiaro; italiano e inglese; funziona su computer e telefono. |
 
@@ -80,6 +82,8 @@ js/statoMacchina.js   macchina a stati, allarmi, gestione baie piene
 js/kpi.js             calcolo di KPI e OEE, export CSV
 js/disegno.js         scena 3D con Three.js (la "vista")
 js/fabbrica.js        il capannone attorno all'impianto (solo grafica)
+js/persone.js         magazzinieri, carrello elevatore, camion, area protetta
+js/modelli.js         i personaggi 3D, incorporati nel file
 js/grafici.js         grafici disegnati da zero su canvas
 js/interfaccia.js     pulsanti, pannelli e ciclo principale
 js/texture.js         foto dei materiali, incorporate nel file
@@ -97,7 +101,8 @@ Il codice è commentato in italiano. Il ciclo principale (in `interfaccia.js`) f
 ## Tecnologie
 
 - HTML, CSS e JavaScript, **senza server e senza strumenti di build**: si apre anche con un doppio clic.
-- [Three.js](https://threejs.org) r159 per il 3D (licenza MIT, inclusa in `lib/`).
+- [Three.js](https://threejs.org) r159 per il 3D (licenza MIT, inclusa in `lib/`), con il suo `GLTFLoader` per leggere i modelli.
+- Personaggi animati "Mini Characters" di [Kenney](https://kenney.nl) (licenza CC0). Crediti in `lib/CREDITI-MODELLI.txt`.
 - Logica, simulazione e grafici sono scritti da zero.
 
 ## Cosa ho imparato
@@ -144,6 +149,7 @@ A 3D web simulator of an automated parcel-sorting center. It covers:
 - a simulated PLC (10 ms scan cycle, I/O table, encoder tracking, live Ladder diagram) running a state machine;
 - sensor-based fault diagnostics;
 - an operator HMI with a 3D view of the whole warehouse building;
+- animated workers, a forklift and trucks that carry parcels from the bays to the loading docks, plus a safety laser scanner that stops the plant when a person enters the protected area;
 - KPIs with OEE and CSV export.
 
 It runs in the browser with plain HTML/CSS/JavaScript and Three.js, and is available in Italian and English with dark and light themes. It was conceived and guided by me and developed with the help of Claude Code (AI).

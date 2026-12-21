@@ -207,6 +207,7 @@ h2 {
 .btn-stop  { background: #6e7681; }
 .btn-reset { background: var(--accento); }
 .btn-manut, .btn-svuota { background: #8a6d1f; }
+.pulsanti .btn-operatore { grid-column: 1 / -1; font-size: .75rem; background: #2f5f9e; }
 
 /* Emergenza attiva: il fungo resta "incastrato" giù, come quelli veri */
 .btn-emergenza.premuto { transform: translateY(3px); box-shadow: 0 1px 0 #7f1010; filter: brightness(.8); }

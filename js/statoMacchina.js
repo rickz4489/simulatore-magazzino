@@ -95,6 +95,12 @@ function applicaComando(nome) {
   const nuovo = prossimoStato(macchina.stato, nome);
   if (!nuovo) return; // comando non permesso in questo stato: ignorato, come farebbe un PLC
 
+  // Con una persona nell'area protetta non si può né avviare né riarmare
+  if ((nome === "START" || nome === "RESET") && !plc.I.ZONA_LIBERA) {
+    registra("allarme", "msg.zonaOccupata");
+    return;
+  }
+
   // Dall'allarme si esce solo se la causa è stata risolta
   if (macchina.stato === "allarme" && nome === "RESET" && CAUSE_ALLARME[macchina.causaAllarme]?.()) {
     registra("allarme", "msg.causaPresente");
@@ -112,6 +118,13 @@ function aggiornaMacchina(dt) {
   if (!plc.I.ES_OK && macchina.stato !== "emergenza") {
     macchina.causaAllarme = null;
     cambiaStato("emergenza", "EMERGENZA");
+  }
+  // 0b) Scanner di sicurezza: una persona entra nell'area mentre l'impianto si muove -> arresto di sicurezza.
+  //     Per ripartire: la persona esce, poi RESET e START (mai una ripartenza da sola).
+  if (!plc.I.ZONA_LIBERA && (macchina.stato === "avvio" || macchina.stato === "marcia")) {
+    macchina.causaAllarme = null;
+    registra("allarme", "msg.intrusione");
+    cambiaStato("emergenza", "sicurezza");
   }
   const s = macchina.stato;
 

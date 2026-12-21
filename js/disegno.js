@@ -713,6 +713,7 @@ function disegnaImpianto() {
   ultimoFotogramma = adesso;
   const c = coloriTema();
   aggiornaPacchi();
+  disegnaPersone(dt, adesso / 1000);
   aggiornaImpianto(c, adesso / 1000);
   aggiornaCartello();
   aggiornaCamera(dt);

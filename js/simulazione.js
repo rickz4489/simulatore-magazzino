@@ -71,7 +71,6 @@ const sim = {
   pacchi: [],
   prossimoId: 1,
   timerArrivo: 0,       // secondi al prossimo pacco in arrivo
-  timerSvuota: 6,       // secondi al prossimo passaggio del carrello che svuota le baie
   inCoda: 0,            // pacchi arrivati ma che aspettano di entrare
   spostamentoNastro: 0, // serve solo al disegno per far "scorrere" il nastro
   scanner: { lampo: 0, ok: true },
@@ -210,12 +209,5 @@ function aggiornaSimulazione(dt) {
     d.estensione += (obiettivo - d.estensione) * Math.min(1, dt * 15);
   }
   sim.scanner.lampo = Math.max(0, sim.scanner.lampo - dt);
-
-  // 5) SVUOTAMENTO: un carrello porta via 1 pacco ogni 6 secondi da ogni baia
-  // (10 pacchi/min per baia: con flussi alti le baie si riempiono e la macchina a stati reagisce)
-  sim.timerSvuota -= dt;
-  if (sim.timerSvuota <= 0) {
-    sim.timerSvuota = 6;
-    for (const id in sim.baie) if (sim.baie[id] > 0) sim.baie[id]--;
-  }
+  // Le baie le svuotano i magazzinieri (js/persone.js): se non stanno dietro al flusso, si riempiono
 }

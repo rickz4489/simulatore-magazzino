@@ -46,6 +46,8 @@ const INGRESSI = [
   { ind: "%I0.3", tag: "PB_MANUT", desc: () => t("io.pulsante") + " " + t("comandi.manutenzione"), leggi: () => pulsantiera.MANUTENZIONE > 0 },
   // Catena di emergenza: 1 = tutto a posto. Se il fungo è premuto (o un filo si rompe) va a 0: è "a sicurezza positiva"
   { ind: "%I0.4", tag: "ES_OK", desc: () => t("io.emergenza"), leggi: () => !pulsantiera.fungoPremuto },
+  // Scanner laser di sicurezza: 1 = nessuno nell'area protetta (anche lui a sicurezza positiva)
+  { ind: "%I0.5", tag: "ZONA_LIBERA", desc: () => t("io.zonaLibera"), leggi: () => !personaInZona() },
   ...FOTOCELLULE.map((f, i) => ({ ind: "%I1." + i, tag: f.nome, desc: () => t("io.fotocellula") + " " + f.nome, leggi: () => f.occupata })),
   { ind: "%I2.0", tag: "SCAN_NUOVO", desc: () => t("io.scanNuovo"), leggi: () => plc.telegramma !== null },
   { ind: "%I2.1", tag: "SCAN_OK", desc: () => t("io.scanOk"), leggi: () => plc.telegramma?.leggibile ?? false },
@@ -89,7 +91,7 @@ const plc = {
 // serie = contatti uno dopo l'altro (E logico); rami = strade alternative in parallelo (O logico).
 // "/" davanti al nome = contatto normalmente chiuso (passa quando il segnale è 0).
 const LADDER = [
-  { bobina: "MOTORE", nota: "ladder.motore", serie: ["ES_OK"], rami: [["M_AVVIO"], ["M_MARCIA"]] },
+  { bobina: "MOTORE", nota: "ladder.motore", serie: ["ES_OK", "ZONA_LIBERA"], rami: [["M_AVVIO"], ["M_MARCIA"]] },
   { bobina: "LAMP_VERDE", nota: "ladder.verde", serie: ["M_MARCIA"] },
   { bobina: "LAMP_GIALLA", nota: "ladder.gialla", serie: ["M_AVVIO", "CLK_LENTO"] },
   { bobina: "LAMP_ROSSA", nota: "ladder.rossa", rami: [["M_ALLARME"], ["M_EMERG", "CLK_VELOCE"]] },
@@ -236,9 +238,11 @@ function cicloPLC() {
   console.assert(decidiBaia({ ...base, peso: 30 }).baia === "nord", "30 kg esatti è ancora ok");
   console.assert(decidiBaia({ ...base, danneggiato: true }).esito === "danneggiato", "danneggiato -> scarti");
   const motore = LADDER[0];
-  plc.I.ES_OK = true; plc.M.M_MARCIA = true;
-  console.assert(valutaRung(motore), "in marcia con emergenza ok: motore acceso");
-  plc.I.ES_OK = false;
+  plc.I.ES_OK = true; plc.I.ZONA_LIBERA = true; plc.M.M_MARCIA = true;
+  console.assert(valutaRung(motore), "in marcia con emergenza ok e area libera: motore acceso");
+  plc.I.ZONA_LIBERA = false;
+  console.assert(!valutaRung(motore), "persona nell'area: motore SEMPRE spento");
+  plc.I.ZONA_LIBERA = true; plc.I.ES_OK = false;
   console.assert(!valutaRung(motore), "fungo premuto: motore SEMPRE spento");
   plc.I = {}; plc.M = {};
   const devNord = LADDER.find(r => r.bobina === "DEV1_NORD");

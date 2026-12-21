@@ -69,6 +69,10 @@
             <dt data-i18n="info.smistati">Smistati</dt><dd id="cnt-smistati">0</dd>
             <dt data-i18n="info.scarti">Scarti</dt><dd id="cnt-scarti">0</dd>
             <dt data-i18n="info.coda">In coda all'ingresso</dt><dd id="cnt-coda">0</dd>
+            <dt data-i18n="info.spediti">Pacchi spediti</dt><dd id="cnt-spediti">0</dd>
+            <dt data-i18n="info.camion">Camion partiti</dt><dd id="cnt-camion">0</dd>
+            <dt data-i18n="info.saturazione">Saturazione camion</dt><dd id="cnt-saturazione">—</dd>
+            <dt data-i18n="info.attesaPallet">Attesa media pallet</dt><dd id="cnt-attesa">—</dd>
           </dl>
         </div>
         <div>
@@ -95,6 +99,8 @@
         <button class="btn btn-reset" data-comando="RESET">RESET</button>
         <button class="btn btn-manut" data-comando="MANUTENZIONE" data-i18n="comandi.manutenzione">MANUTENZIONE</button>
         <button class="btn btn-svuota" data-comando="SVUOTA" data-i18n="comandi.svuota">SVUOTA BAIE</button>
+        <!-- Non è un comando del PLC: muove una persona (js/persone.js). Serve a provare la sicurezza -->
+        <button class="btn btn-operatore" id="btn-operatore" data-i18n="comandi.operatoreEntra">TECNICO: ENTRA NELL'AREA</button>
       </div>
       <!-- Il "fungo" di emergenza: grande, rosso, impossibile da non vedere -->
       <button class="btn-emergenza" id="btn-emergenza" data-comando="EMERGENZA">
@@ -116,6 +122,15 @@
           <option value="normale" data-i18n="scenario.normale">Giornata normale</option>
           <option value="blackfriday" data-i18n="scenario.blackfriday">Picco Black Friday</option>
           <option value="guasto" data-i18n="scenario.guasto">Guasto critico</option>
+        </select>
+      </label>
+
+      <!-- Come si caricano i camion (js/persone.js) -->
+      <label class="slider">
+        <span data-i18n="comandi.camion">Carico camion</span>
+        <select id="modo-camion">
+          <option value="consolidati" data-i18n="camion.consolidati">Consolidati (più destinazioni)</option>
+          <option value="dedicati" data-i18n="camion.dedicati">Dedicati (una destinazione)</option>
         </select>
       </label>
     </section>
@@ -235,6 +250,7 @@
         <article><h3 data-i18n="come.oee.t">6 · KPI e OEE</h3><div data-i18n-html="come.oee"></div></article>
         <article><h3 data-i18n="come.twin.t">7 · Un piccolo gemello digitale</h3><div data-i18n-html="come.twin"></div></article>
         <article class="come-largo"><h3 data-i18n="come.plc.t">8 · Il PLC: ciclo di scansione, I/O e Ladder</h3><div data-i18n-html="come.plc"></div></article>
+        <article class="come-largo"><h3 data-i18n="come.logistica.t">9 · Persone, carrello elevatore, camion e sicurezza</h3><div data-i18n-html="come.logistica"></div></article>
       </div>
     </section>
 
@@ -253,9 +269,12 @@
   <script src="js/statoMacchina.js"></script>
   <script src="js/kpi.js"></script>
   <script src="lib/three.min.js"></script>  <!-- libreria 3D (licenza MIT) -->
+  <script src="lib/GLTFLoader.js"></script>  <!-- legge i modelli 3D (three.js, licenza MIT) -->
+  <script src="js/modelli.js"></script>      <!-- personaggi di Kenney (CC0) -->
   <script src="js/texture.js"></script>     <!-- foto dei materiali (CC0) -->
   <script src="js/disegno.js"></script>
   <script src="js/fabbrica.js"></script>     <!-- il capannone attorno all'impianto -->
+  <script src="js/persone.js"></script>      <!-- magazzinieri, carrello elevatore, area protetta -->
   <script src="js/grafici.js"></script>
   <script src="js/pannelloPlc.js"></script>  <!-- tabella I/O e Ladder sullo schermo -->
   <script src="js/interfaccia.js"></script>
