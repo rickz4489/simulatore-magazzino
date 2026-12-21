@@ -15,7 +15,7 @@ const MAX_PUNTI_STORICO = 720; // 720 punti × 5 s = 1 ora di storico
 const kpi = {
   avviato: false,           // si comincia a misurare dal primo START
   tempoMisura: 0,           // secondi dall'inizio della misura
-  tempoPerStato: { fermo: 0, avvio: 0, marcia: 0, allarme: 0, emergenza: 0, manutenzione: 0 },
+  tempoPerStato: { fermo: 0, avvio: 0, marcia: 0, allarme: 0, emergenza: 0, manutenzione: 0, programmata: 0, ripartenza: 0 },
   produzioneIdeale: 0,      // pacchi che il flusso richiesto avrebbe portato mentre il nastro lavorava
   campioni: [],             // ultimi 60 s: { t, smistati } per calcolare il throughput "di adesso"
   timerCampione: 0,
@@ -42,9 +42,9 @@ function azzeraKPI() {
 function calcolaIndicatori({ tempi, contatori, produzioneIdeale }) {
   const processati = contatori.smistati + contatori.scarti;  // pacchi usciti dalla linea
   const totale = Object.values(tempi).reduce((a, b) => a + b, 0);
-  const pianificato = totale - tempi.fermo;                  // STOP volontario = pausa, non conta
+  const pianificato = totale - tempi.fermo - (tempi.programmata ?? 0); // STOP volontario e manutenzione programmata: non contano
   const funzionamento = tempi.marcia + tempi.avvio;
-  const fermoNonProgrammato = tempi.allarme + tempi.emergenza + tempi.manutenzione;
+  const fermoNonProgrammato = tempi.allarme + tempi.emergenza + tempi.manutenzione + (tempi.ripartenza ?? 0);
   const buoni = contatori.smistati - contatori.errori;       // nella baia giusta al primo colpo
 
   const disponibilita = pianificato > 0 ? funzionamento / pianificato : 0;
@@ -76,7 +76,10 @@ function aggiornaKPI(dt) {
   if (!kpi.avviato) return;
 
   kpi.tempoMisura += dt;
-  kpi.tempoPerStato[macchina.stato] += dt;
+  // "programmata" = manutenzione decisa prima; "ripartenza" = fermo dopo un guasto, in attesa di START (tempo perso)
+  const voce = macchina.stato === "manutenzione" && macchina.manutenzioneProgrammata ? "programmata"
+    : macchina.stato === "fermo" && !macchina.fermoVoluto ? "ripartenza" : macchina.stato;
+  kpi.tempoPerStato[voce] += dt;
   // Mentre il nastro lavora, il flusso richiesto "si aspetta" flusso/60 pacchi al secondo
   if (macchina.stato === "marcia" || macchina.stato === "avvio") kpi.produzioneIdeale += sim.flusso / 60 * dt;
 

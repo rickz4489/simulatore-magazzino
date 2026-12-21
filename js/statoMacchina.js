@@ -38,6 +38,8 @@ const macchina = {
   tempoNelloStato: 0,
   causaAllarme: null,   // perché siamo in allarme (serve per sapere se si può resettare)
   rallentato: false,
+  fermoVoluto: true,    // il fermo attuale è una pausa voluta (vedi cambiaStato)
+  codaPiena: false,     // la rulliera d'ingresso è piena (serve a scrivere l'avviso una volta sola)
   fattoreVelocita: 0,   // 0 = nastro fermo, 1 = piena velocità (rampa in avvio, 0,6 se rallentato)
   livelliBaie: {},      // "ok" / "quasi" / "piena" per ogni baia: serve a registrare solo i CAMBIAMENTI
   registro: [],         // registro allarmi: { ora, livello, chiave, parametri }
@@ -80,6 +82,12 @@ function cambiaStato(nuovo, comandoOEvento) {
   const da = macchina.stato;
   macchina.stato = nuovo;
   macchina.tempoNelloStato = 0;
+  // Manutenzione entrata da "fermo" (senza guasti) = PROGRAMMATA; da "allarme" = dopo un guasto (correttiva).
+  // Per l'OEE il fermo programmato non conta come tempo perso (è escluso dal tempo pianificato).
+  if (nuovo === "manutenzione") macchina.manutenzioneProgrammata = da === "fermo";
+  // Fermo voluto (STOP, o fine di una manutenzione programmata) = pausa; fermo dopo un guasto o un'emergenza
+  // (RESET fatto, ma non si è ancora ripartiti) = tempo perso, e per l'OEE conta
+  if (nuovo === "fermo") macchina.fermoVoluto = comandoOEvento === "STOP" || (da === "manutenzione" && macchina.manutenzioneProgrammata);
   registra(livelloStato(nuovo), "msg.transizione", { causa: comandoOEvento, da, a: nuovo });
 }
 
@@ -101,6 +109,11 @@ function applicaComando(nome) {
     return;
   }
 
+  // Durante una riparazione non si riarma: qualcuno ci sta lavorando dentro
+  if (nome === "RESET" && macchina.stato === "manutenzione" && lavoriInCorso()) {
+    registra("allarme", "msg.lavoriInCorso");
+    return;
+  }
   // Dall'allarme si esce solo se la causa è stata risolta
   if (macchina.stato === "allarme" && nome === "RESET" && CAUSE_ALLARME[macchina.causaAllarme]?.()) {
     registra("allarme", "msg.causaPresente");
@@ -155,8 +168,11 @@ function aggiornaMacchina(dt) {
     cambiaStato("allarme", "auto");
   }
 
-  // 3b) Guasti: capitano solo mentre l'impianto lavora; la diagnostica li scopre dai sensori
-  if (macchina.stato === "marcia") generaGuastiCasuali(dt);
+  // 3b) Guasti: l'usura cresce solo mentre l'impianto lavora; la diagnostica scopre i guasti dai sensori,
+  //     il monitoraggio di salute li prevede (manutenzione predittiva)
+  if (macchina.stato === "marcia") { generaGuastiCasuali(dt); monitoraggioSalute(dt); }
+  aggiornaLavori(dt);
+  operatoreAutomatico(dt);
   if (macchina.stato === "marcia" || macchina.stato === "avvio") {
     const problema = diagnostica(dt);
     if (problema) {
@@ -176,6 +192,9 @@ function aggiornaMacchina(dt) {
   // I camion continuano a scaricare pacchi durante i fermi NON programmati (allarme, emergenza):
   // la coda all'ingresso cresce, ed è proprio il costo di un fermo imprevisto.
   sim.arriviAttivi = ["avvio", "marcia", "allarme", "emergenza"].includes(stato);
+  // Avviso quando la rulliera d'ingresso si riempie (si spegne quando torna sotto metà: isteresi)
+  if (!macchina.codaPiena && sim.inCoda >= CODA_MAX) { macchina.codaPiena = true; registra("attenzione", "msg.codaPiena", { n: CODA_MAX }); }
+  else if (macchina.codaPiena && sim.inCoda < CODA_MAX / 2) macchina.codaPiena = false;
 }
 
 // ----- Autotest della tabella delle transizioni -----

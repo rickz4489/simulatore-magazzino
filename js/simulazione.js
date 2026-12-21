@@ -16,6 +16,7 @@ const PIXEL_PER_METRO = 100;
 const NASTRO = { y1: 400, y2: 500, xFine: 1450 };
 const Y_CENTRO_NASTRO = (NASTRO.y1 + NASTRO.y2) / 2;
 const LUNGHEZZA_SCIVOLO = 300; // pixel dal centro del nastro all'ingresso della baia
+const CODA_MAX = 60;           // pacchi che stanno sulla rulliera d'ingresso: oltre, lo scarico dei camion si ferma
 
 const SCANNER_X = 300;    // posizione dello scanner di codici a barre
 const PESO_MAX = 30;      // kg: oltre questo peso il pacco va negli scarti
@@ -156,7 +157,8 @@ function aggiornaSimulazione(dt) {
   sim.spostamentoNastro = (sim.spostamentoNastro + passo) % 40;
 
   // 1) ARRIVI: un nuovo pacco ogni 60/flusso secondi (con un po' di casualità)
-  if (sim.arriviAttivi) {
+  //    Se la rulliera d'ingresso è piena, lo scarico aspetta (i pacchi restano sul camion, non si perdono)
+  if (sim.arriviAttivi && sim.inCoda < CODA_MAX) {
     sim.timerArrivo -= dt;
     if (sim.timerArrivo <= 0) {
       sim.inCoda++;
@@ -182,7 +184,8 @@ function aggiornaSimulazione(dt) {
       // Scanner: quando il centro del pacco passa sotto, manda un messaggio al PLC
       // con quello che ha letto (e la posizione dell'encoder in quel momento)
       if (!p.letto && xPrima < SCANNER_X && p.x >= SCANNER_X) {
-        const leggibile = p.leggibile && !guasti.scanner; // scanner guasto: non legge niente
+        // Scanner guasto: non legge niente. Scanner usurato (qualità sotto l'80%): sbaglia qualche lettura in più
+        const leggibile = p.leggibile && !guasti.scanner && Math.random() > Math.max(0, (80 - sensoriSalute.qualitaScan) / 60);
         sim.telegrammi.push({
           leggibile, destinazioneVera: leggibile ? p.destinazioneVera : null,
           peso: p.peso, danneggiato: p.danneggiato, encoder: sim.encoder, pacco: p
@@ -234,4 +237,5 @@ function aggiornaSimulazione(dt) {
   }
   sim.scanner.lampo = Math.max(0, sim.scanner.lampo - dt);
   // Le baie le svuotano i magazzinieri (js/persone.js): se non stanno dietro al flusso, si riempiono
+  aggiornaSensoriSalute(dt); // vibrazione, temperatura, qualità di lettura... (js/guasti.js)
 }

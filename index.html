@@ -161,6 +161,24 @@
       </ul>
     </section>
 
+    <!-- ===== SALUTE DELLA MACCHINA: manutenzione predittiva (logica in js/guasti.js, pannello in js/interfaccia.js) ===== -->
+    <section class="card salute" id="salute">
+      <h2 data-i18n="salute.titolo">Salute della macchina (manutenzione predittiva)</h2>
+      <div class="salute-testa">
+        <label><span data-i18n="salute.strategia">Chi fa la manutenzione</span>
+          <select id="strategia">
+            <option value="manuale" data-i18n="strategia.manuale">Tu (manuale)</option>
+            <option value="correttiva" data-i18n="strategia.correttiva">Automatica: ripara quando si rompe</option>
+            <option value="predittiva" data-i18n="strategia.predittiva">Automatica: predittiva</option>
+          </select>
+        </label>
+        <span class="tenue"><span data-i18n="salute.temp">Temperatura motore</span>: <b id="salute-temp">–</b></span>
+        <span class="tenue"><span data-i18n="salute.ore">Tempo di lavoro</span>: <b id="salute-ore">–</b></span>
+      </div>
+      <div id="salute-componenti"></div>
+      <p class="nota-grafico" data-i18n="salute.nota">I pezzi si consumano mentre il nastro lavora e prima di rompersi danno segnali. Quando un pezzo è in «Intervento», entra in MANUTENZIONE e premi «Sostituisci» (30 s): dopo un guasto, la riparazione dura 90 s.</p>
+    </section>
+
     <!-- ===== KPI ===== -->
     <section class="card kpi">
       <h2 data-i18n="kpi.titolo">Indicatori di prestazione (KPI)</h2>
@@ -300,8 +318,9 @@
         <article><h3 data-i18n="come.oee.t">6 · KPI e OEE</h3><div data-i18n-html="come.oee"></div></article>
         <article><h3 data-i18n="come.twin.t">7 · Un piccolo gemello digitale</h3><div data-i18n-html="come.twin"></div></article>
         <article class="come-largo"><h3 data-i18n="come.plc.t">8 · Il PLC: ciclo di scansione, I/O e Ladder</h3><div data-i18n-html="come.plc"></div></article>
-        <article class="come-largo"><h3 data-i18n="come.pid.t">10 · Il motore e il regolatore PID</h3><div data-i18n-html="come.pid"></div></article>
         <article class="come-largo"><h3 data-i18n="come.logistica.t">9 · Persone, carrello elevatore, camion e sicurezza</h3><div data-i18n-html="come.logistica"></div></article>
+        <article class="come-largo"><h3 data-i18n="come.pid.t">10 · Il motore e il regolatore PID</h3><div data-i18n-html="come.pid"></div></article>
+        <article class="come-largo"><h3 data-i18n="come.salute.t">11 · Manutenzione predittiva</h3><div data-i18n-html="come.salute"></div></article>
       </div>
     </section>
 

@@ -46,6 +46,11 @@ const INGRESSI = [
   { ind: "%I0.3", tag: "PB_MANUT", desc: () => t("io.pulsante") + " " + t("comandi.manutenzione"), leggi: () => pulsantiera.MANUTENZIONE > 0 },
   // Catena di emergenza: 1 = tutto a posto. Se il fungo è premuto (o un filo si rompe) va a 0: è "a sicurezza positiva"
   { ind: "%I0.4", tag: "ES_OK", desc: () => t("io.emergenza"), leggi: () => !pulsantiera.fungoPremuto },
+  // Sensori di salute per la manutenzione predittiva (js/guasti.js)
+  { ind: "%IW50", tag: "VIBR_MOTORE", tipo: "num", unita: "mm/s", cifre: 1, desc: () => t("io.vibrazione"), leggi: () => sensoriSalute.vibrazione },
+  { ind: "%IW52", tag: "TEMP_MOTORE", tipo: "num", unita: "°C", cifre: 1, desc: () => t("io.temperatura"), leggi: () => sensoriSalute.temperatura },
+  { ind: "%IW54", tag: "QUALITA_SCAN", tipo: "num", unita: "%", cifre: 0, desc: () => t("io.qualitaScan"), leggi: () => sensoriSalute.qualitaScan },
+  { ind: "%IW56", tag: "SEGNALE_FC", tipo: "num", unita: "%", cifre: 0, desc: () => t("io.segnaleFc"), leggi: () => sensoriSalute.segnaleFc },
   // Scanner laser di sicurezza: 1 = nessuno nell'area protetta (anche lui a sicurezza positiva)
   { ind: "%I0.5", tag: "ZONA_LIBERA", desc: () => t("io.zonaLibera"), leggi: () => !personaInZona() },
   ...FOTOCELLULE.map((f, i) => ({ ind: "%I1." + i, tag: f.nome, desc: () => t("io.fotocellula") + " " + f.nome, leggi: () => f.occupata })),
@@ -84,6 +89,7 @@ const plc = {
   encoderPrima: 0, deltaEncoder: 0,
   pulsantiPrima: {},       // stato dei pulsanti al ciclo prima (per trovare il "fronte di salita")
   inseguiti: [],           // TRACKING: i pacchi letti dallo scanner che il PLC sta seguendo
+  sulloScivolo: [],        // pacchi già spinti verso una baia ma non ancora arrivati: { baia, encoder }
   timer: {}                // temporizzatori dei deviatori (secondi rimasti)
 };
 
@@ -158,17 +164,22 @@ function tracking(dt) {
       const dev = p.prossimo++;
       const u = USCITE_DEVIATORI.find(u => u.dev === dev && u.baia.id === p.baia);
       if (!u) continue; // non è la sua baia: lo lascia passare
-      // Baia piena: non spinge, il pacco prosegue fino agli scarti ("trabocco")
-      if (I[tagLivello(p.baia)] >= CAPACITA_BAIA) {
+      // Baia piena: non spinge, il pacco prosegue fino agli scarti ("trabocco").
+      // Conta anche i pacchi già sullo scivolo: il sensore di livello non li vede ancora
+      const inArrivo = plc.sulloScivolo.filter(s => s.baia === p.baia).length;
+      if (I[tagLivello(p.baia)] + inArrivo >= CAPACITA_BAIA) {
         p.baia = "scarti";
         registraDecisione(p.pacco, "scarti", "trabocco");
         continue;
       }
       plc.timer[u.tag] = DURATA_SPINTA; // accende il deviatore per 0,3 s
+      plc.sulloScivolo.push({ baia: p.baia, encoder: I.ENCODER });
       p.prossimo = DEVIATORI.length;    // finito: è stato spinto
     }
   }
   plc.inseguiti = plc.inseguiti.filter(p => p.prossimo < DEVIATORI.length);
+  // Lo scivolo avanza col nastro: dopo la sua lunghezza (più un margine) il pacco è di sicuro nella baia
+  plc.sulloScivolo = plc.sulloScivolo.filter(s => I.ENCODER - s.encoder < LUNGHEZZA_SCIVOLO / PIXEL_PER_METRO + 0.5);
   // c) Temporizzatori dei deviatori → bit "spingi adesso" usati dal Ladder
   for (const u of USCITE_DEVIATORI) {
     plc.M["TRK_" + u.tag] = (plc.timer[u.tag] ?? 0) > 0;
@@ -257,7 +268,8 @@ function regolaVelocita(sp, dt) {
 
 // Memorizza l'andamento (per il grafico) e riconosce i GRADINI di setpoint, per misurarne la risposta
 function registraPid(sp) {
-  if (Math.abs(sp - pid.spPrima) >= 0.1) pid.gradino = { t0: plc.tempo, da: pid.spPrima, a: sp };
+  // Un gradino è un cambio di velocità a nastro in moto: partenze e arresti (da o verso 0) non contano
+  if (Math.abs(sp - pid.spPrima) >= 0.1 && sp > 0 && pid.spPrima > 0) pid.gradino = { t0: plc.tempo, da: pid.spPrima, a: sp };
   pid.spPrima = sp;
   if (plc.tempo < pid.prossimoCampione) return;
   pid.prossimoCampione = plc.tempo + PID_CAMPIONE;

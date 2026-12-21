@@ -21,6 +21,7 @@ Funziona nel browser, senza installare niente.
 | **Impianto** | Nastro trasportatore, scanner di codici a barre, 6 fotocellule, 3 deviatori a spinta e 6 baie: Nord, Sud, Centro, Isole, Estero, Scarti. |
 | **Pacchi casuali** | Ogni pacco ha destinazione, peso e dimensioni. Se il codice è illeggibile, il pacco pesa più di 30 kg o è danneggiato, va negli Scarti. Quando il nastro è pieno, i pacchi aspettano in coda. |
 | **PLC simulato** | Tutta la logica gira in un PLC con ciclo di scansione di 10 ms. Il pannello mostra in tempo reale la tabella degli ingressi e delle uscite (indirizzi `%I`, `%Q`) e il programma **Ladder**, con la corrente in verde. |
+| **Manutenzione predittiva** | I pezzi si consumano e prima di rompersi danno segnali (vibrazione, qualità di lettura, segnale delle fotocellule). Il PLC li confronta con due soglie e prevede il guasto con una linea di tendenza. Tre strategie a confronto: manuale, correttiva, predittiva. In un'ora simulata la predittiva ha 0 guasti e smista il 20% di pacchi in più. |
 | **Motore e PID** | Il nastro ha inerzia e i pacchi lo frenano. Un regolatore PID nel PLC tiene la velocità misurata dall'encoder uguale a quella voluta. Il pannello mostra il grafico voluta/misurata, permette di cambiare Kp, Ki, Kd e misura la risposta al gradino (salita, sovraelongazione, assestamento, errore a regime). |
 | **Macchina a stati** | 6 stati: Fermo, Avvio, In marcia, Allarme, Emergenza, Manutenzione. Una tabella dice quali comandi sono permessi in ogni stato. |
 | **Baie piene** | Il sistema reagisce per gradi: all'80% rallenta il nastro, al 100% manda i pacchi agli scarti (trabocco), e si ferma in allarme solo se si riempie anche la baia scarti. |
@@ -78,7 +79,7 @@ js/traduzioni.js      testi in italiano e inglese
 js/simulazione.js     nastro, pacchi, scanner, fotocellule, deviatori, baie (la fisica)
 js/plc.js             il PLC: tabella I/O, ciclo di scansione, tracking, programma Ladder
 js/pannelloPlc.js     tabella I/O e schema Ladder sullo schermo
-js/guasti.js          guasti casuali e diagnostica
+js/guasti.js          usura, guasti, diagnostica e manutenzione predittiva
 js/statoMacchina.js   macchina a stati, allarmi, gestione baie piene
 js/kpi.js             calcolo di KPI e OEE, export CSV
 js/disegno.js         scena 3D con Three.js (la "vista")
@@ -111,6 +112,7 @@ Il codice è commentato in italiano. Il ciclo principale (in `interfaccia.js`) f
 
 - Pensare un impianto in termini di **sensori → logica → attuatori**, e che il controllo non "vede" l'impianto: conosce solo i suoi ingressi.
 - Scrivere la logica come una **tabella di stati e transizioni**, prevedibile e facile da verificare.
+- Collaudare con un **test di durata**: 40 ore simulate (normale, Black Friday, guasti, casi estremi, comandi casuali) controllando a ogni secondo regole che devono essere sempre vere (nessun pacco perso, baie entro la capienza, nessuno nell'area protetta col nastro in moto, nessun mezzo bloccato).
 - Che un guasto non si "vede": si **deduce** confrontando segnali. Che le soglie vanno scelte con un margine, per non dare falsi allarmi.
 - Che un solo numero (l'OEE) va **scomposto** per capire cosa migliorare.
 - Che separare modello e vista permette di rifare tutta la grafica, dal 2D al 3D, senza toccare la logica.
@@ -150,6 +152,7 @@ A 3D web simulator of an automated parcel-sorting center. It covers:
 - conveyor, barcode scanner, photocells and pusher diverters, with 6 bays;
 - a simulated PLC (10 ms scan cycle, I/O table, encoder tracking, live Ladder diagram) running a state machine;
 - a dynamic belt-motor model with a PID speed controller and step-response analysis;
+- predictive maintenance: wear, health sensors, threshold alerts and trend-based failure prediction, with a corrective vs predictive comparison;
 - sensor-based fault diagnostics;
 - an operator HMI with a 3D view of the whole warehouse building;
 - animated workers, a forklift and trucks that carry parcels from the bays to the loading docks, plus a safety laser scanner that stops the plant when a person enters the protected area;

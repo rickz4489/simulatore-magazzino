@@ -12,6 +12,7 @@ function valoreSegnale(s, v) {
   if (s.tipo === "mms") return (v ?? 0) + " mm/s";
   if (s.tipo === "n") return String(v ?? 0);
   if (s.tipo === "pct") return (v ?? 0).toFixed(1) + " %";
+  if (s.tipo === "num") return (v ?? 0).toFixed(s.cifre) + " " + s.unita;
   return v ? "1" : "0";
 }
 

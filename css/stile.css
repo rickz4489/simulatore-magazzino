@@ -104,6 +104,7 @@ h2 {
     "impianto impianto comandi"
     "impianto impianto stati"
     "kpi      kpi      allarmi"
+    "salute   salute   salute"
     "pid      pid      pid"
     "plc      plc      plc"
     "come     come     come";
@@ -275,6 +276,30 @@ h2 {
   padding: .3rem .7rem; font-weight: 700; cursor: pointer;
 }
 .btn-ripara:disabled { opacity: .45; cursor: not-allowed; }
+/* Salute della macchina */
+.salute { grid-area: salute; }
+.salute-testa { display: flex; flex-wrap: wrap; gap: .6rem 1.5rem; align-items: center; margin-bottom: .8rem; font-size: .85rem; }
+.salute-testa label { display: flex; gap: .5rem; align-items: center; }
+.salute-riga {
+  display: grid; grid-template-columns: 1.4fr 1.2fr 1fr 1.3fr auto; gap: .4rem 1rem; align-items: center;
+  padding: .55rem 0; border-top: 1px solid var(--bordo); font-size: .85rem;
+}
+.salute-nome { display: flex; flex-direction: column; }
+.salute-nome .tenue, .salute-previsione { font-size: .78rem; }
+.tenue { color: var(--testo-tenue); }
+.salute-barra { height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--testo-tenue) 25%, transparent); overflow: hidden; }
+.salute-barra span { display: block; height: 100%; border-radius: 4px; transition: width .3s; }
+.salute-barra .liv-ok { background: var(--ok); }
+.salute-barra .liv-attenzione { background: var(--attenzione); }
+.salute-barra .liv-allarme { background: var(--allarme); }
+.salute-badge { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; }
+.salute-badge.liv-ok { color: var(--ok); }
+.salute-badge.liv-attenzione { color: var(--attenzione); }
+.salute-badge.liv-allarme { color: var(--allarme); }
+@media (max-width: 700px) {
+  .salute-riga { grid-template-columns: 1fr auto; }
+  .salute-barra { grid-column: 1 / -1; order: 3; }
+}
 .registro .liv-allarme { color: var(--allarme); }
 .registro .liv-attenzione { color: var(--attenzione); }
 .registro .liv-ok { color: var(--ok); }
@@ -400,6 +425,7 @@ a.btn-piccolo { text-decoration: none; }
       "comandi  stati"
       "comandi  allarmi"
       "kpi      kpi"
+      "salute   salute"
       "pid      pid"
       "plc      plc"
       "come     come";
@@ -415,7 +441,7 @@ a.btn-piccolo { text-decoration: none; }
   .btn-vista { font-size: .65rem; padding: .2rem .45rem; }
   .griglia {
     grid-template-columns: 1fr;
-    grid-template-areas: "impianto" "comandi" "stati" "allarmi" "kpi" "pid" "plc" "come";
+    grid-template-areas: "impianto" "comandi" "stati" "allarmi" "kpi" "salute" "pid" "plc" "come";
     padding: .6rem;
   }
   .sottotitolo { display: none; }

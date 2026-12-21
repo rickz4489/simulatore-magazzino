@@ -46,6 +46,7 @@ document.getElementById("btn-lingua").addEventListener("click", () => {
   aggiornaPannelloGuasti(true);
   costruisciPannelloPLC();
   aggiornaPannelloPid();
+  aggiornaPannelloSalute();
 });
 
 // ----- TEMA -----
@@ -155,6 +156,7 @@ function formattaMessaggio(voce) {
     if (nome === "da" || nome === "a") return t("stato." + v);
     if (nome === "causa" && (v === "auto" || v === "sicurezza")) return t("causa." + v);
     if (nome === "guasto") return t("guasto." + v);
+    if (nome === "comp") return t("comp." + v);
     if (nome === "scenario") return t("scenario." + v);
     return v;
   });
@@ -166,7 +168,8 @@ function formattaMessaggio(voce) {
 let chiaveGuastiMostrata = "";
 function aggiornaPannelloGuasti(forza = false) {
   const inManutenzione = macchina.stato === "manutenzione";
-  const chiave = [...guasti.rilevati].join(",") + "|" + inManutenzione;
+  const chiave = [...guasti.rilevati].join(",") + "|" + inManutenzione + "|" +
+    Object.entries(guasti.lavori).map(([k, l]) => k + Math.ceil(l.resta)).join(",");
   if (!forza && chiave === chiaveGuastiMostrata) return;
   chiaveGuastiMostrata = chiave;
 
@@ -187,8 +190,9 @@ function aggiornaPannelloGuasti(forza = false) {
       (tipo === "sensore" && guasti.sensore !== null ? " (" + FOTOCELLULE[guasti.sensore].nome + ")" : "");
     const btn = document.createElement("button");
     btn.className = "btn-ripara";
-    btn.textContent = t("guasti.ripara");
-    btn.disabled = !inManutenzione; // si ripara solo a macchina ferma in sicurezza
+    const lavoro = guasti.lavori[tipo];
+    btn.textContent = lavoro ? t("salute.inCorso").replace("{s}", Math.ceil(lavoro.resta)) : t("guasti.ripara");
+    btn.disabled = !inManutenzione || !!lavoro; // si ripara solo a macchina ferma in sicurezza
     btn.addEventListener("click", () => { ripara(tipo); aggiornaPannelloGuasti(true); aggiornaRegistro(); });
     li.append(nome, btn);
     lista.append(li);
@@ -199,6 +203,49 @@ function aggiornaPannelloGuasti(forza = false) {
     nota.textContent = t("guasti.nota");
     lista.append(nota);
   }
+}
+
+// ----- SALUTE DELLA MACCHINA (manutenzione predittiva, logica in js/guasti.js) -----
+const LIVELLO_CSS = { ok: "ok", attenzione: "attenzione", intervento: "allarme", guasto: "allarme" };
+function costruisciPannelloSalute() {
+  const corpo = document.getElementById("salute-componenti");
+  for (const tipo of TIPI_GUASTO) {
+    const riga = document.createElement("div");
+    riga.className = "salute-riga";
+    riga.dataset.tipo = tipo;
+    riga.innerHTML = `<div class="salute-nome"><b data-comp></b><span class="tenue" data-misura></span></div>
+      <div class="salute-barra"><span data-barra></span></div>
+      <div class="salute-valore"><span data-valore></span> <span class="salute-badge" data-livello></span></div>
+      <div class="salute-previsione tenue" data-previsione></div>
+      <button class="btn-ripara" data-sostituisci></button>`;
+    riga.querySelector("[data-sostituisci]").addEventListener("click", () => { sostituisci(tipo); aggiornaPannelloSalute(); aggiornaRegistro(); });
+    corpo.append(riga);
+  }
+  document.getElementById("strategia").addEventListener("change", e => { guasti.strategia = e.target.value; });
+  aggiornaPannelloSalute();
+}
+function aggiornaPannelloSalute() {
+  for (const riga of document.querySelectorAll(".salute-riga")) {
+    const tipo = riga.dataset.tipo, c = COMPONENTI[tipo], s = statoComponente(tipo), lavoro = guasti.lavori[tipo];
+    riga.querySelector("[data-comp]").textContent = t("comp." + tipo);
+    riga.querySelector("[data-misura]").textContent = t("misura." + tipo);
+    riga.querySelector("[data-valore]").textContent = s.valore.toFixed(c.cifre) + " " + c.unita;
+    const barra = riga.querySelector("[data-barra]");
+    barra.style.width = (s.salute * 100).toFixed(0) + "%";
+    barra.className = "liv-" + LIVELLO_CSS[s.livello];
+    const badge = riga.querySelector("[data-livello]");
+    badge.textContent = t("salute." + s.livello);
+    badge.className = "salute-badge liv-" + LIVELLO_CSS[s.livello];
+    riga.querySelector("[data-previsione]").textContent =
+      s.livello === "guasto" ? t("salute.rotto") :
+      s.restano !== null ? t("salute.restano").replace("{min}", Math.max(1, Math.round(s.restano / 60))) :
+      s.livello === "ok" ? "" : t("salute.calcolo");
+    const btn = riga.querySelector("[data-sostituisci]");
+    btn.textContent = lavoro ? t("salute.inCorso").replace("{s}", Math.ceil(lavoro.resta)) : t("salute.sostituisci");
+    btn.disabled = macchina.stato !== "manutenzione" || !!lavoro || s.livello === "guasto";
+  }
+  document.getElementById("salute-temp").textContent = sensoriSalute.temperatura.toFixed(1) + " °C";
+  document.getElementById("salute-ore").textContent = (monitor.oreLavoro / 60).toFixed(1) + " min";
 }
 
 // ----- SCENARI -----
@@ -311,6 +358,7 @@ function ciclo(adesso) {
     disegnaTuttiIGrafici();
     aggiornaPannelloPLC();
     aggiornaPannelloPid();
+    aggiornaPannelloSalute();
     timerPannello = 0.25;
   }
 
@@ -327,4 +375,5 @@ aggiornaPannelloStato(); // così i pulsanti sono giusti fin dal primo istante
 aggiornaPannelloGuasti();
 costruisciPannelloPLC();
 costruisciPannelloPid();
+costruisciPannelloSalute();
 requestAnimationFrame(ciclo);
