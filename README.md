@@ -10,6 +10,8 @@ Funziona nel browser, senza installare niente.
 
 **▶ Prova la demo:** https://riccardosentino564-boop.github.io/simulatore-magazzino/
 
+**📄 Report tecnico (PDF):** [report-tecnico.pdf](report-tecnico.pdf): architettura, collaudo ed esperimenti sul collo di bottiglia.
+
 ![Impianto in marcia, tema scuro](immagini/panoramica-tema-scuro.png)
 
 ---
@@ -22,6 +24,7 @@ Funziona nel browser, senza installare niente.
 | **Pacchi casuali** | Ogni pacco ha destinazione, peso e dimensioni. Se il codice è illeggibile, il pacco pesa più di 30 kg o è danneggiato, va negli Scarti. Quando il nastro è pieno, i pacchi aspettano in coda. |
 | **PLC simulato** | Tutta la logica gira in un PLC con ciclo di scansione di 10 ms. Il pannello mostra in tempo reale la tabella degli ingressi e delle uscite (indirizzi `%I`, `%Q`) e il programma **Ladder**, con la corrente in verde. |
 | **Manutenzione predittiva** | I pezzi si consumano e prima di rompersi danno segnali (vibrazione, qualità di lettura, segnale delle fotocellule). Il PLC li confronta con due soglie e prevede il guasto con una linea di tendenza. Tre strategie a confronto: manuale, correttiva, predittiva. In un'ora simulata la predittiva ha 0 guasti e smista il 20% di pacchi in più. |
+| **Laboratorio di esperimenti** | Fa girare l'impianto per ore simulate in pochi secondi (più di 1000 volte più veloce del tempo vero), cambiando una cosa alla volta: flusso, magazzinieri, velocità del nastro, strategia di manutenzione, tipo di camion. Ogni prova riparte vuota e usa gli stessi numeri casuali (seme fisso), così il confronto è giusto. Misura quanto è satura ogni risorsa e indica il **collo di bottiglia**. Grafico, tabella ed export CSV. |
 | **Motore e PID** | Il nastro ha inerzia e i pacchi lo frenano. Un regolatore PID nel PLC tiene la velocità misurata dall'encoder uguale a quella voluta. Il pannello mostra il grafico voluta/misurata, permette di cambiare Kp, Ki, Kd e misura la risposta al gradino (salita, sovraelongazione, assestamento, errore a regime). |
 | **Macchina a stati** | 6 stati: Fermo, Avvio, In marcia, Allarme, Emergenza, Manutenzione. Una tabella dice quali comandi sono permessi in ogni stato. |
 | **Baie piene** | Il sistema reagisce per gradi: all'80% rallenta il nastro, al 100% manda i pacchi agli scarti (trabocco), e si ferma in allarme solo se si riempie anche la baia scarti. |
@@ -69,6 +72,7 @@ Dentro il sito c'è anche la sezione **"Come funziona"**, che spiega i concetti 
 3. Cambia **velocità**, **flusso** e **scenario**, e guarda come cambiano i KPI.
 4. Prova **EMERGENZA** e poi **RESET**. Quando compare un guasto: **MANUTENZIONE** → **Ripara** → **RESET**.
 5. Premi **Esporta report CSV** per scaricare i dati.
+6. Nel **Laboratorio** scegli cosa cambiare e premi **Avvia gli esperimenti**: in circa mezzo minuto vedi quale configurazione smista di più e dov'è il collo di bottiglia.
 
 ## Struttura del codice
 
@@ -82,6 +86,7 @@ js/pannelloPlc.js     tabella I/O e schema Ladder sullo schermo
 js/guasti.js          usura, guasti, diagnostica e manutenzione predittiva
 js/statoMacchina.js   macchina a stati, allarmi, gestione baie piene
 js/kpi.js             calcolo di KPI e OEE, export CSV
+js/laboratorio.js     esperimenti in serie, numeri casuali con seme, collo di bottiglia
 js/disegno.js         scena 3D con Three.js (la "vista")
 js/fabbrica.js        il capannone attorno all'impianto (solo grafica)
 js/pannelloPid.js     pannello del regolatore PID: grafico e tarature
@@ -115,6 +120,7 @@ Il codice è commentato in italiano. Il ciclo principale (in `interfaccia.js`) f
 - Collaudare con un **test di durata**: 40 ore simulate (normale, Black Friday, guasti, casi estremi, comandi casuali) controllando a ogni secondo regole che devono essere sempre vere (nessun pacco perso, baie entro la capienza, nessuno nell'area protetta col nastro in moto, nessun mezzo bloccato).
 - Che un guasto non si "vede": si **deduce** confrontando segnali. Che le soglie vanno scelte con un margine, per non dare falsi allarmi.
 - Che un solo numero (l'OEE) va **scomposto** per capire cosa migliorare.
+- Che per migliorare un impianto bisogna trovare il **collo di bottiglia**: a 60 pacchi/min il limite era il nastro, e alzarlo da 1,0 a 1,4 m/s bastava; un quarto magazziniere invece non cambiava niente.
 - Che separare modello e vista permette di rifare tutta la grafica, dal 2D al 3D, senza toccare la logica.
 
 ## Limiti e sviluppi futuri
@@ -156,6 +162,7 @@ A 3D web simulator of an automated parcel-sorting center. It covers:
 - sensor-based fault diagnostics;
 - an operator HMI with a 3D view of the whole warehouse building;
 - animated workers, a forklift and trucks that carry parcels from the bays to the loading docks, plus a safety laser scanner that stops the plant when a person enters the protected area;
-- KPIs with OEE and CSV export.
+- KPIs with OEE and CSV export;
+- an experiment lab that runs hours of simulated work in seconds (fixed random seed, one change at a time) and finds the bottleneck. Results are in the [technical report (PDF, Italian)](report-tecnico.pdf).
 
 It runs in the browser with plain HTML/CSS/JavaScript and Three.js, and is available in Italian and English with dark and light themes. It was conceived and guided by me and developed with the help of Claude Code (AI).

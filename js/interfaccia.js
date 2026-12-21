@@ -47,6 +47,7 @@ document.getElementById("btn-lingua").addEventListener("click", () => {
   costruisciPannelloPLC();
   aggiornaPannelloPid();
   aggiornaPannelloSalute();
+  aggiornaLaboratorio();
 });
 
 // ----- TEMA -----
@@ -329,6 +330,12 @@ let timerPannello = 0;
 let tempoDaSimulare = 0; // secondi accumulati, da consumare a passi di 10 ms
 
 function ciclo(adesso) {
+  // Mentre girano gli esperimenti (js/laboratorio.js) l'impianto sullo schermo è in pausa
+  if (laboratorio.inCorso) {
+    ultimoIstante = adesso;
+    requestAnimationFrame(ciclo);
+    return;
+  }
   // dt = secondi passati dall'ultimo fotogramma. Massimo 0.1 s: se la scheda
   // era nascosta, evitiamo che i pacchi "teletrasportino" in avanti.
   const dt = Math.min(0.1, (adesso - ultimoIstante) / 1000);
@@ -376,4 +383,5 @@ aggiornaPannelloGuasti();
 costruisciPannelloPLC();
 costruisciPannelloPid();
 costruisciPannelloSalute();
+costruisciLaboratorio();
 requestAnimationFrame(ciclo);

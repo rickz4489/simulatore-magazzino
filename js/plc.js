@@ -30,7 +30,8 @@ function comando(nome) {
 // ----- Deviatori: ogni deviatore ha un'uscita per ogni baia che serve -----
 const USCITE_DEVIATORI = BAIE.filter(b => b.lato !== 0).map(b => {
   const dev = DEVIATORI.findIndex(d => d.x === b.x);
-  return { baia: b, dev, tag: `DEV${dev + 1}_${b.id.toUpperCase()}` };
+  const tag = `DEV${dev + 1}_${b.id.toUpperCase()}`;
+  return { baia: b, dev, tag, trk: "TRK_" + tag }; // trk = merker "spingi adesso" scritto dal tracking
 });
 // Distanza (metri) tra lo scanner e ogni deviatore: serve al tracking
 const DISTANZA_DEVIATORE = DEVIATORI.map(d => (d.x - SCANNER_X) / PIXEL_PER_METRO);
@@ -73,6 +74,8 @@ const USCITE = [
 
 // Merker (%M): bit di memoria interni del PLC, non collegati a nessun filo
 const STATI_MERKER = { fermo: "M_FERMO", avvio: "M_AVVIO", marcia: "M_MARCIA", allarme: "M_ALLARME", emergenza: "M_EMERG", manutenzione: "M_MANUT" };
+const MERKER_STATI = Object.entries(STATI_MERKER);
+const PULSANTI = [["PB_START", "START"], ["PB_STOP", "STOP"], ["PB_RESET", "RESET"], ["PB_MANUT", "MANUTENZIONE"]];
 const MERKER = [
   ...Object.values(STATI_MERKER).map((tag, i) => ({ ind: "%M0." + i, tag })),
   { ind: "%M1.0", tag: "CLK_LENTO" },   // onda quadra a 1 Hz (per far lampeggiare le spie)
@@ -115,8 +118,9 @@ const LADDER = [
 function bit(tag) {
   return Boolean(plc.I[tag] ?? plc.M[tag] ?? plc.Q[tag]);
 }
+const NEGATI = {}; // "/TRK_X" -> "TRK_X", calcolato una volta sola (il ciclo PLC gira 100 volte al secondo)
 function contattoChiuso(nome) {
-  return nome.startsWith("/") ? !bit(nome.slice(1)) : bit(nome);
+  return nome[0] === "/" ? !bit(NEGATI[nome] ??= nome.slice(1)) : bit(nome);
 }
 // Calcola se la corrente arriva alla bobina: serie = tutti chiusi, rami = almeno uno chiuso
 function valutaRung(r) {
@@ -177,12 +181,13 @@ function tracking(dt) {
       p.prossimo = DEVIATORI.length;    // finito: è stato spinto
     }
   }
-  plc.inseguiti = plc.inseguiti.filter(p => p.prossimo < DEVIATORI.length);
+  if (plc.inseguiti.some(p => p.prossimo >= DEVIATORI.length)) plc.inseguiti = plc.inseguiti.filter(p => p.prossimo < DEVIATORI.length);
   // Lo scivolo avanza col nastro: dopo la sua lunghezza (più un margine) il pacco è di sicuro nella baia
-  plc.sulloScivolo = plc.sulloScivolo.filter(s => I.ENCODER - s.encoder < LUNGHEZZA_SCIVOLO / PIXEL_PER_METRO + 0.5);
+  // (la lista è in ordine di spinta: basta togliere dall'inizio)
+  while (plc.sulloScivolo.length && I.ENCODER - plc.sulloScivolo[0].encoder >= LUNGHEZZA_SCIVOLO / PIXEL_PER_METRO + 0.5) plc.sulloScivolo.shift();
   // c) Temporizzatori dei deviatori → bit "spingi adesso" usati dal Ladder
   for (const u of USCITE_DEVIATORI) {
-    plc.M["TRK_" + u.tag] = (plc.timer[u.tag] ?? 0) > 0;
+    plc.M[u.trk] = (plc.timer[u.tag] ?? 0) > 0;
     plc.timer[u.tag] = Math.max(0, (plc.timer[u.tag] ?? 0) - dt);
   }
 }
@@ -204,13 +209,13 @@ function eseguiProgramma(dt) {
   plc.encoderPrima = I.ENCODER;
 
   // 1) Pulsanti: conta il FRONTE DI SALITA (l'istante in cui viene premuto), non il fatto che sia tenuto giù
-  for (const [tag, nome] of [["PB_START", "START"], ["PB_STOP", "STOP"], ["PB_RESET", "RESET"], ["PB_MANUT", "MANUTENZIONE"]]) {
+  for (const [tag, nome] of PULSANTI) {
     if (I[tag] && !plc.pulsantiPrima[tag]) applicaComando(nome);
     plc.pulsantiPrima[tag] = I[tag];
   }
   // 2) Macchina a stati (statoMacchina.js): emergenza, allarmi, baie, diagnostica
   aggiornaMacchina(dt);
-  for (const [stato, tag] of Object.entries(STATI_MERKER)) M[tag] = macchina.stato === stato;
+  for (const [stato, tag] of MERKER_STATI) M[tag] = macchina.stato === stato;
   // 3) Velocità: il SETPOINT è quella scelta sull'HMI × rampa o rallentamento;
   //    il regolatore PID calcola il comando per l'inverter guardando la velocità misurata dall'encoder
   Q.VEL_MOTORE = Math.round(sim.velocita * macchina.fattoreVelocita * 1000); // mm/s

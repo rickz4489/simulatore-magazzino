@@ -107,6 +107,7 @@ h2 {
     "salute   salute   salute"
     "pid      pid      pid"
     "plc      plc      plc"
+    "lab      lab      lab"
     "come     come     come";
   gap: 1rem;
   padding: 1rem;
@@ -363,6 +364,28 @@ h2 {
 .pid-bottoni { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
 .pid-bottoni .btn { font-size: .75rem; }
 .btn-grigio { background: #6e7681; }
+
+/* Laboratorio */
+.laboratorio { grid-area: lab; }
+.lab-comandi { display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: end; margin: .6rem 0; font-size: .85rem; }
+.lab-comandi label { display: flex; flex-direction: column; gap: .25rem; }
+.lab-comandi .btn { width: auto; padding: .55rem 1rem; font-size: .78rem; }
+.lab-comandi .btn:disabled { opacity: .45; cursor: not-allowed; }
+.lab-avanzamento { height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--testo-tenue) 25%, transparent); overflow: hidden; }
+.lab-avanzamento span { display: block; height: 100%; width: 0; background: var(--accento); } /* niente animazione: la simulazione tiene occupato il browser */
+.lab-stato { font-size: .8rem; margin: .4rem 0 .6rem; }
+.lab-griglia { display: grid; grid-template-columns: 2fr 3fr; gap: 1rem; align-items: start; }
+.lab-figura { margin: 0; }
+.lab-figura figcaption { font-size: .8rem; margin-bottom: .3rem; }
+#grafico-lab { width: 100%; height: 240px; display: block; touch-action: pan-y; }
+.lab-scorri { overflow-x: auto; }
+.lab-tab { border-collapse: collapse; width: 100%; font-size: .78rem; font-variant-numeric: tabular-nums; }
+.lab-tab th, .lab-tab td { padding: .35rem .5rem; border-bottom: 1px solid var(--bordo); text-align: right; white-space: nowrap; }
+.lab-tab th:first-child, .lab-tab td:first-child, .lab-tab td:last-child, .lab-tab th:last-child { text-align: left; }
+.lab-tab th { color: var(--testo-tenue); font-weight: 600; }
+.lab-tab .lab-collo { color: var(--allarme); font-weight: 700; }
+.lab-conclusione { font-size: .9rem; font-weight: 600; margin: .8rem 0 .2rem; }
+@media (max-width: 1000px) { .lab-griglia { grid-template-columns: 1fr; } }
 .pid-misure { display: grid; grid-template-columns: 1fr auto; gap: .2rem 1rem; margin: 0; font-size: .82rem; }
 .pid-misure dt { color: var(--testo-tenue); }
 .pid-misure dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
@@ -428,6 +451,7 @@ a.btn-piccolo { text-decoration: none; }
       "salute   salute"
       "pid      pid"
       "plc      plc"
+      "lab      lab"
       "come     come";
   }
   .come-griglia { grid-template-columns: 1fr 1fr; }
@@ -441,7 +465,7 @@ a.btn-piccolo { text-decoration: none; }
   .btn-vista { font-size: .65rem; padding: .2rem .45rem; }
   .griglia {
     grid-template-columns: 1fr;
-    grid-template-areas: "impianto" "comandi" "stati" "allarmi" "kpi" "salute" "pid" "plc" "come";
+    grid-template-areas: "impianto" "comandi" "stati" "allarmi" "kpi" "salute" "pid" "plc" "lab" "come";
     padding: .6rem;
   }
   .sottotitolo { display: none; }

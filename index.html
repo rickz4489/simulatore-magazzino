@@ -305,6 +305,55 @@
       </div>
     </section>
 
+    <!-- ===== LABORATORIO: esperimenti in serie (js/laboratorio.js) ===== -->
+    <section class="card laboratorio" id="laboratorio">
+      <h2 data-i18n="lab.titolo">Laboratorio: esperimenti in serie</h2>
+      <p class="nota-grafico" data-i18n="lab.spiega">Fa girare l'impianto per ore simulate in pochi secondi, cambiando una cosa alla volta. Tutto il resto resta come l'hai impostato sul pannello; ogni prova riparte da un impianto vuoto e con gli stessi numeri casuali, così il confronto è giusto.</p>
+      <div class="lab-comandi">
+        <label><span data-i18n="lab.variabile">Cosa cambio</span>
+          <select id="lab-variabile">
+            <option value="flusso" data-i18n="lab.v.flusso">Flusso di pacchi</option>
+            <option value="magazzinieri" data-i18n="lab.v.magazzinieri">Numero di magazzinieri</option>
+            <option value="velocita" data-i18n="lab.v.velocita">Velocità del nastro</option>
+            <option value="strategia" data-i18n="lab.v.strategia">Strategia di manutenzione</option>
+            <option value="camion" data-i18n="lab.v.camion">Carico dei camion</option>
+          </select>
+        </label>
+        <label><span data-i18n="lab.durata">Durata di ogni prova</span>
+          <select id="lab-durata">
+            <option value="1">1 h</option>
+            <option value="2" selected>2 h</option>
+            <option value="4">4 h</option>
+            <option value="8">8 h</option>
+          </select>
+        </label>
+        <button class="btn btn-start" id="lab-avvia" data-i18n="lab.avvia">AVVIA GLI ESPERIMENTI</button>
+        <button class="btn btn-grigio" id="lab-csv" data-i18n="lab.csv">SCARICA CSV</button>
+      </div>
+      <div class="lab-avanzamento"><span id="lab-barra"></span></div>
+      <p class="tenue lab-stato" id="lab-stato"></p>
+      <div class="lab-griglia">
+        <figure class="lab-figura">
+          <figcaption class="tenue" data-i18n="lab.grafico">Pacchi smistati all'ora</figcaption>
+          <canvas id="grafico-lab" role="img" aria-label="Pacchi smistati all'ora per ogni prova"></canvas>
+        </figure>
+        <div class="lab-scorri" id="lab-tabella" hidden>
+          <table class="lab-tab">
+            <thead><tr>
+              <th data-i18n="lab.c.valore">Prova</th><th data-i18n="lab.c.smistati">Pacchi/h</th><th>OEE</th>
+              <th data-i18n="lab.c.qualita">Qualità</th><th data-i18n="lab.c.fermo">Fermi</th>
+              <th data-i18n="lab.risorsa.nastro">Nastro</th><th data-i18n="lab.risorsa.magazzinieri">Magazzinieri</th>
+              <th data-i18n="lab.risorsa.carrello">Carrello</th><th data-i18n="lab.risorsa.camion">Camion</th>
+              <th data-i18n="lab.risorsa.guasti">Guasti</th><th data-i18n="lab.collo">Collo di bottiglia</th>
+            </tr></thead>
+            <tbody id="lab-righe"></tbody>
+          </table>
+        </div>
+      </div>
+      <p class="lab-conclusione" id="lab-conclusione"></p>
+      <p class="nota-grafico" data-i18n="lab.nota">Le colonne Nastro…Guasti dicono quanto è "satura" ogni risorsa (100% = sempre occupata o sempre in attesa). La più satura è il collo di bottiglia: è lei che limita i pacchi smistati. Mentre gli esperimenti girano l'impianto qui sopra è in pausa; alla fine riparte vuoto.</p>
+    </section>
+
     <!-- ===== COME FUNZIONA (spiegazione per chi visita il sito) ===== -->
     <section class="card come" id="come-funziona">
       <h2 data-i18n="come.titolo">Come funziona</h2>
@@ -321,6 +370,7 @@
         <article class="come-largo"><h3 data-i18n="come.logistica.t">9 · Persone, carrello elevatore, camion e sicurezza</h3><div data-i18n-html="come.logistica"></div></article>
         <article class="come-largo"><h3 data-i18n="come.pid.t">10 · Il motore e il regolatore PID</h3><div data-i18n-html="come.pid"></div></article>
         <article class="come-largo"><h3 data-i18n="come.salute.t">11 · Manutenzione predittiva</h3><div data-i18n-html="come.salute"></div></article>
+        <article class="come-largo"><h3 data-i18n="come.lab.t">12 · Esperimenti e collo di bottiglia</h3><div data-i18n-html="come.lab"></div></article>
       </div>
     </section>
 
@@ -348,6 +398,7 @@
   <script src="js/grafici.js"></script>
   <script src="js/pannelloPlc.js"></script>  <!-- tabella I/O e Ladder sullo schermo -->
   <script src="js/pannelloPid.js"></script>  <!-- regolatore di velocità: grafico e tarature -->
+  <script src="js/laboratorio.js"></script>  <!-- esperimenti in serie e collo di bottiglia -->
   <script src="js/interfaccia.js"></script>
 </body>
 </html>

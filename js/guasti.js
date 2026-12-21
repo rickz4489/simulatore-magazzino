@@ -116,11 +116,17 @@ function pendenza(punti) {
 }
 
 // Lo stato di salute di un componente, come lo vede il PLC
-function statoComponente(tipo) {
+// Solo il livello (veloce: il PLC lo guarda a ogni ciclo)
+function livelloComponente(tipo) {
   const c = COMPONENTI[tipo], v = monitor.media[tipo] ?? c.normale;
   const peggio = c.limite > c.normale ? 1 : -1;        // la vibrazione peggiora salendo, le altre scendendo
   const oltre = soglia => (v - soglia) * peggio >= 0;
-  const livello = guasti.rilevati.has(tipo) ? "guasto" : oltre(c.intervento) ? "intervento" : oltre(c.attenzione) ? "attenzione" : "ok";
+  return guasti.rilevati.has(tipo) ? "guasto" : oltre(c.intervento) ? "intervento" : oltre(c.attenzione) ? "attenzione" : "ok";
+}
+function statoComponente(tipo) {
+  const c = COMPONENTI[tipo], v = monitor.media[tipo] ?? c.normale;
+  const peggio = c.limite > c.normale ? 1 : -1;
+  const livello = livelloComponente(tipo);
   const salute = Math.max(0, Math.min(1, (c.limite - v) / (c.limite - c.normale)));
   // Previsione: dove arriva la linea di tendenza? Tra quanti secondi di lavoro tocca il limite?
   let restano = null;
@@ -144,11 +150,11 @@ function monitoraggioSalute(dt) {
       while (monitor.trend[tipo][0].t < monitor.oreLavoro - TREND_FINESTRA) monitor.trend[tipo].shift();
     }
     // Avviso nel registro quando il livello peggiora (una volta sola per livello, finché il pezzo non è cambiato)
-    const s = statoComponente(tipo), n = LIVELLI.indexOf(s.livello);
+    const livello = livelloComponente(tipo), n = LIVELLI.indexOf(livello);
     if (n > monitor.avvisato[tipo] && n < 3) {
       monitor.avvisato[tipo] = n;
-      registra(n === 2 ? "allarme" : "attenzione", "msg.salute." + s.livello,
-        { comp: tipo, valore: s.valore.toFixed(COMPONENTI[tipo].cifre) + " " + COMPONENTI[tipo].unita });
+      registra(n === 2 ? "allarme" : "attenzione", "msg.salute." + livello,
+        { comp: tipo, valore: monitor.media[tipo].toFixed(COMPONENTI[tipo].cifre) + " " + COMPONENTI[tipo].unita });
     }
   }
 }
@@ -193,7 +199,7 @@ function operatoreAutomatico(dt) {
   operatore.stato = st;
   if (operatore.attesa < TEMPO_REAZIONE) return;
   const daCambiare = livelloMinimo => TIPI_GUASTO.filter(t =>
-    !guasti.rilevati.has(t) && LIVELLI.indexOf(statoComponente(t).livello) >= LIVELLI.indexOf(livelloMinimo));
+    !guasti.rilevati.has(t) && LIVELLI.indexOf(livelloComponente(t)) >= LIVELLI.indexOf(livelloMinimo));
   if (st === "allarme") applicaComando("MANUTENZIONE");
   else if (st === "marcia" && strategia === "predittiva" && daCambiare("intervento").length) applicaComando("STOP");
   else if (st === "fermo") applicaComando(strategia === "predittiva" && daCambiare("intervento").length ? "MANUTENZIONE" : "START");
