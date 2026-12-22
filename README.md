@@ -8,13 +8,13 @@ Simulatore web in 3D di un centro di smistamento pacchi, come quelli dei corrier
 
 Funziona nel browser, senza installare niente.
 
-**▶ Prova la demo:** https://riccardosentino564-boop.github.io/simulatore-magazzino/
+**▶ Prova la demo:** https://rickz4489.github.io/simulatore-magazzino/
 
 **📄 Report tecnico (PDF):** [report-tecnico.pdf](report-tecnico.pdf): architettura, collaudo ed esperimenti sul collo di bottiglia.
 
 **🎬 Video demo (45 s, solo scritte):** clicca l'immagine per guardarlo.
 
-[![Video demo: clicca per guardarlo](immagini/copertina-video.jpg)](https://riccardosentino564-boop.github.io/simulatore-magazzino/video/demo-45s.mp4)
+[![Video demo: clicca per guardarlo](immagini/copertina-video.jpg)](https://rickz4489.github.io/simulatore-magazzino/video/demo-45s.mp4)
 
 ![Impianto in marcia, tema scuro](immagini/panoramica-tema-scuro.png)
 
@@ -161,7 +161,7 @@ Il codice è stato scritto insieme all'IA e commentato in italiano, così da pot
 
 ### In English
 
-A 3D web simulator of an automated parcel-sorting center ([45-second demo video, Italian captions](https://riccardosentino564-boop.github.io/simulatore-magazzino/video/demo-45s.mp4)). It covers:
+A 3D web simulator of an automated parcel-sorting center ([45-second demo video, Italian captions](https://rickz4489.github.io/simulatore-magazzino/video/demo-45s.mp4)). It covers:
 
 - conveyor, barcode scanner, photocells and pusher diverters, with 6 bays;
 - a simulated PLC (10 ms scan cycle, I/O table, encoder tracking, live Ladder diagram) running a state machine;
