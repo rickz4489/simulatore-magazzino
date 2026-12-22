@@ -131,6 +131,9 @@ Il codice è commentato in italiano. Il ciclo principale (in `interfaccia.js`) f
 ## Limiti e sviluppi futuri
 
 - È una simulazione: i pacchi sono casuali, e l'OEE è una versione semplificata.
+- Il PLC è simulato in JavaScript: ciclo di scansione, tabella I/O e Ladder funzionano come in un PLC industriale, ma non è programmato con TIA Portal o CODESYS.
+- La sicurezza è solo logica (un contatto in serie al motore nel Ladder). In un impianto vero servono un PLC di sicurezza e circuiti a doppio canale secondo la norma ISO 13849.
+- La manutenzione predittiva usa soglie e una linea di tendenza: non stima i falsi allarmi.
 - Per un vero gemello digitale servirebbero dati reali, per esempio da un PLC tramite OPC UA.
 - Idee per il futuro: più linee in parallelo, svuotamento delle baie con carrelli, manutenzione preventiva basata sui dati.
 
