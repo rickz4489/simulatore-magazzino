@@ -12,6 +12,10 @@ Funziona nel browser, senza installare niente.
 
 **📄 Report tecnico (PDF):** [report-tecnico.pdf](report-tecnico.pdf): architettura, collaudo ed esperimenti sul collo di bottiglia.
 
+**🎬 Video demo (45 s, solo scritte):** clicca l'immagine per guardarlo.
+
+[![Video demo: clicca per guardarlo](immagini/copertina-video.jpg)](https://riccardosentino564-boop.github.io/simulatore-magazzino/video/demo-45s.mp4)
+
 ![Impianto in marcia, tema scuro](immagini/panoramica-tema-scuro.png)
 
 ---
@@ -97,6 +101,7 @@ js/interfaccia.js     pulsanti, pannelli e ciclo principale
 js/texture.js         foto dei materiali, incorporate nel file
 lib/                  Three.js e i crediti delle texture
 immagini/             screenshot di questo README
+video/                video demo da 45 secondi
 ```
 
 Il codice è commentato in italiano. Il ciclo principale (in `interfaccia.js`) fa sempre quattro passi:
@@ -153,7 +158,7 @@ Il codice è stato scritto insieme all'IA e commentato in italiano, così da pot
 
 ### In English
 
-A 3D web simulator of an automated parcel-sorting center. It covers:
+A 3D web simulator of an automated parcel-sorting center ([45-second demo video, Italian captions](https://riccardosentino564-boop.github.io/simulatore-magazzino/video/demo-45s.mp4)). It covers:
 
 - conveyor, barcode scanner, photocells and pusher diverters, with 6 bays;
 - a simulated PLC (10 ms scan cycle, I/O table, encoder tracking, live Ladder diagram) running a state machine;
